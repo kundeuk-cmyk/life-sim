@@ -553,7 +553,7 @@ const specials={
  chairman:{q:"회장 보고를 직접 하게 됐다. 자료는 완벽한가?",c:[["핵심만 짧고 정확하게 보고한다",{평판:12,성과:6,체력:-6},"회장이 고개를 끄덕였다. '저 친구 누구야'라는 말이 나왔다.",{boss:6}],["준비한 대로 길게 설명한다",{평판:2,체력:-5},"회장이 시계를 봤다. 신호를 읽었어야 했다.",null],["질문에 솔직히 '모릅니다, 확인하겠습니다'",{평판:7,성과:3},"솔직함이 오히려 신뢰를 샀다.",{boss:3}]]},
  director:{q:"사외이사와 식사 자리가 잡혔다. 이사회 분위기를 들을 기회다.",c:[["회사 현안을 솔직히 이야기한다",{평판:9,성과:3},"사외이사가 이름을 기억했다. 이사회에서 언급될 것이다.",{neighbor:6}],["자기 홍보에 열을 올린다",{평판:-6,매력:2},"사외이사는 조용히 웃기만 했다.",null],["무난한 이야기만 한다",{평판:3},"안전했지만 인상은 옅었다.",null]]},
  audit:{q:"정기 감사 시즌. 우리 조직 자료에서 숫자 오류가 발견됐다.",c:[["먼저 보고하고 고친다",{성과:-5,평판:9,체력:-5},"감사팀이 '믿을 만한 조직'이라고 했다.",{boss:5}],["다른 사람 자료라고 한다",{평판:-8,성과:5},"감사팀은 이미 다 알고 있었다. 징계 검토가 시작됐다.",{boss:-8},"discipline"],["조용히 수정만 한다",{성과:6,평판:-3,체력:-3},"넘어갔지만 찜찜함이 남았다.",null,"auditRisk"]]},
- transfer:{q:"계열사 전직 제안이 왔다. 새 조직, 새 네트워크다.",c:[["받아들인다",{성과:5,평판:3,체력:-6},"새 계열사에서 다시 시작한다. 인맥은 리셋, 기회는 확장.",{neighbor:5},"transfer"],["남는다",{평판:4,체력:3},"익숙한 조직에서 깊이를 택했다.",{boss:3}],["조건을 협상한다",{성과:6,자산:300,체력:-4},"직급·처우를 올려받고 이동했다.",null,"transfer"]]},
+ transfer:{q:"계열사 전직 제안이 왔다. 새 조직, 새 네트워크다.",c:[["받아들인다",{성과:5,평판:3,체력:-6},"새 계열사에서 다시 시작한다. 인맥은 리셋, 기회는 확장.",{neighbor:5},"transfer"],["남는다",{평판:4,체력:3},"익숙한 조직에서 깊이를 택했다.",{boss:3},"transferDecline"],["조건을 협상한다",{성과:6,자산:300,체력:-4},"직급·처우를 올려받고 이동했다.",null,"transfer"]]},
  jobmove:{q:"다른 직무로 이동할 기회가 생겼다. 커리어의 폭을 넓힐 수 있다.",c:[["이동한다",{성과:4,평판:5,체력:-6},"새 직무를 배우는 데 반년이 걸렸지만 시야가 넓어졌다.",{neighbor:5},"jobmove"],["전문성을 더 파고든다",{성과:8,체력:-4},"한 우물을 파는 사람이 됐다.",{boss:4}],["상사와 상의한다",{평판:5,성과:3},"상사가 커리어 경로를 함께 그려줬다.",{boss:7}]]},
  invest:{q:"연말 자산 점검. 올해 모은 돈을 어떻게 굴릴까?",c:[["주식·펀드에 적극 투자한다",{자산:0},"시장의 파도를 타기로 했다.",null,"invest"],["부동산 청약·대출 상환에 넣는다",{자산:250,체력:2},"안정감이 늘었다.",null],["현금으로 들고 있는다",{자산:80},"기회는 놓쳤지만 마음은 편하다.",null]]},
  negotiate:{q:"올해 임금협상 시즌이다. 노조 요구와 회사 제시안이 맞섰다.",isNegotiate:true,c:[["노조 요구를 지지한다",{자산:150,평판:-3},"인상률을 챙겼다.",{peer:5,boss:-3}],["회사 사정을 이해한다",{평판:5,자산:60},"경영진 눈에 들었다.",{boss:5,peer:-3}],["조용히 결과만 기다린다",{자산:100},"협상 결과만큼 올랐다.",null]]}};
@@ -1027,6 +1027,10 @@ function migrateState(){
  if(typeof S.stanceTurn!=="number")S.stanceTurn=(S.actionTurn===S.turn?S.turn:-1);
  if(!S.used)S.used={};
  if(typeof S.rumorCount!=="number")S.rumorCount=0;
+ if(typeof S.affOfferDeclined!=="number")S.affOfferDeclined=0;
+ if(typeof S.lastAffiliateOfferTurn!=="number")S.lastAffiliateOfferTurn=-99;
+ if(typeof S.lastAffiliateOfferRank!=="number")S.lastAffiliateOfferRank=-1;
+ if(typeof S.transferDeclinedTurn!=="number")S.transferDeclinedTurn=-99;
  if(!Array.isArray(S.usedRumors))S.usedRumors=[];
  if(!S.usedFixedEvents||typeof S.usedFixedEvents!=="object")S.usedFixedEvents={};
  if(!Array.isArray(S.recentEventKeys))S.recentEventKeys=[];
@@ -1514,7 +1518,7 @@ function dynamicTransfer(){
  const payNote=(affiliatePay[na]||1)>=(affiliatePay[S.affiliate]||1)?"처우는 조금 나아진다.":"처우는 조금 낮아지지만 새 기회가 있다.";
  return{q:`${na} (${tierLabel[tierOf(na)]}) 전직 제안이 왔다. 소속이 ${S.affiliate}에서 ${na}로 바뀐다. ${payNote} 인맥은 리셋되고, 직무는 ${S.job} 그대로 이어진다.${tierOf(na)===3?" 작은 계열사로 가면 본사 복귀 확률은 크게 낮아진다.":""}`,
   c:[["받아들인다",{성과:5,평판:3,체력:-6},`${na}에서 다시 시작한다.`,{neighbor:5},`transfer:${na}`],
-     ["남는다",{평판:4,체력:3},"익숙한 조직에서 깊이를 택했다.",{boss:3}],
+     ["남는다",{평판:4,체력:3},"익숙한 조직에서 깊이를 택했다.",{boss:3},"transferDecline"],
      ["조건을 협상한다",{성과:6,자산:300,체력:-4},`직급·처우를 올려받고 ${na}로 이동했다.`,null,`transfer:${na}`]]};}
 function dynamicJobmove(){
  const options=(jobPaths[S.job]||[]).filter(j=>j!==S.job);
@@ -2583,7 +2587,7 @@ function pickEvent(){
   if(!S.overseas&&S.rank>=2&&S.rank<=5&&t%16===9)return specials.overseas;
   if(!S.study&&S.rank>=2&&S.rank<=4&&t%20===13)return specials.study;
   if(!S.secretary&&S.rank>=3&&S.rank<=5&&S.평판>=62&&(S.used.secAsk===undefined||t>=S.used.secAsk)){S.used.secAsk=9999;return specials.secretary}
-  if(S.rank>=2&&S.rank<=5&&S.transferCount<2&&t>0&&t%18===15){S.transferCount++;return dynamicTransfer()}
+  if(S.rank>=2&&S.rank<=5&&S.transferCount<2&&t>0&&t%18===15&&(t-(typeof S.transferDeclinedTurn==="number"?S.transferDeclinedTurn:-99))>=24){S.transferCount++;return dynamicTransfer()}
   if(S.rank>=2&&S.rank<=5&&S.jobmoveCount<2&&t>0&&t%16===6){S.jobmoveCount++;return dynamicJobmove()}}
  if(S.married&&t%9===5&&Math.random()<(S.child?0.85:0.65))return vary(familyEvent());
  if(t>=4&&t%14===6)return selfInvestEvent();
@@ -2710,6 +2714,7 @@ function choose(i,auto){clearInterval(timer);closeDetail();const ev=currentEvent
   extra=startAssign("study","해외 유학","해외 MBA 과정","해외유학(MBA)",8);}
  if(tagName==="secretary"){S.secretary=true;S.mood="proud";
   extra=startAssign("secretary","비서실 발탁","그룹 비서실","비서실",8);}
+ if(tagName==="transferDecline"){S.transferDeclinedTurn=S.turn;extra=" 본사에 남겠다는 뜻을 전했다. 한동안은 전직 제안이 오지 않는다."}
  if(tagName==="transfer"){const na=tagArg||affiliates[0];S.affiliate=na;S.lowTier=tierOf(na)===3;S.people.boss=45;S.people.neighbor=40;S.mood="travel";
   if(S.partner&&S.partner.type==="사내"&&S.partner.relation==="same"){apply({평판:-3});extra=` 배우자 부서와의 전직 협의로 평판이 조금 깎였다.`}
   extra+=` 새 소속은 ${na} (${tierLabel[tierOf(na)]}) ${S.job}. 연봉 구간이 달라졌다.${S.lowTier?" 작은 계열사에서는 본사로 다시 돌아가기가 훨씬 어려워진다.":""}`;
@@ -2981,14 +2986,30 @@ function tick(){if(speed===0)return;elapsed+=0.25*speed;
   const amb=ambientFor();const line=amb[Math.floor(Math.random()*amb.length)];S.log.push(line);
   const lb=$("logbox");if(lb){lb.innerHTML=S.log.slice(-7).map(x=>"· "+x).join("<br>");lb.scrollTop=lb.scrollHeight}}
  if(elapsed>=QUARTER_SEC){choose(-1,true)}}
+// 계열사 제안을 계속 다시 띄우지 않기 위한 규칙:
+//  · 두 번 거절하면 그 뒤로는 계열사 제안 자체를 하지 않는다(본사 잔류 의사 존중)
+//  · 한 번 거절하면 16분기(4년) 쿨다운, 그 사이에는 같은 직급에서 다시 묻지 않는다
+function affOfferAllowed(){
+ if(!S)return false;
+ if((S.affOfferDeclined||0)>=2)return false;
+ if(typeof S.lastAffiliateOfferTurn!=="number"||S.lastAffiliateOfferTurn<-90)return true;
+ if(S.turn-S.lastAffiliateOfferTurn<16)return false;
+ if(S.rank===(typeof S.lastAffiliateOfferRank==="number"?S.lastAffiliateOfferRank:S.rank))return false;
+ return true;}
+function markAffOffer(){S.lastAffiliateOfferTurn=S.turn;S.lastAffiliateOfferRank=S.rank;}
 function acceptAffiliateOffer(){const o=S.pendingOffer;if(!o)return next();S.pendingOffer=null;
+ markAffOffer();
  const prevRank=S.rank;S.affiliate=o.affiliate;S.lowTier=true;S.rank=o.rank;S.inRank=0;S.misses=0;
  S.people.boss=46;S.people.neighbor=42;S.mood=o.exec?"cheer":"proud";
  S.timeline.push(`${ageNow()}세 · ${o.affiliate} (작은 계열사) ${ranks[o.rank]}로 이동`);
  S.notice=`${o.affiliate} ${ranks[o.rank]}가 됐다. ${o.exec?"임원의 자리에 닿았지만, 본사 임원과는 다른 무게다.":"직급은 올랐지만 본사 복귀의 문은 좁아졌다."} 연봉은 ${fmtMoney(currentSalary())} 구간이다.`;
  S.log.push(S.notice);refreshRelations();next();}
-function declineAffiliateOffer(){S.pendingOffer=null;S.declinedOffers++;S.misses=1;S.inRank=Math.max(0,cycleQ[S.rank]-4);S.mood="sad";
- S.notice="작은 계열사 제안을 거절하고 본사에 남았다. 다음 승진 기회는 전보다 좁아졌다.";
+function declineAffiliateOffer(){S.pendingOffer=null;S.declinedOffers++;S.affOfferDeclined=(S.affOfferDeclined||0)+1;
+ markAffOffer();S.misses=1;S.inRank=Math.max(0,cycleQ[S.rank]-8);S.mood="work";
+ S.notice="계열사 제안을 거절하고 본사에 남겠다는 뜻을 분명히 했다. 같은 직급에서는 다시 제안하지 않겠다는 답이 왔다. 다음 승진 심사까지는 시간이 걸린다.";
+ S.log.push(S.notice);next();}
+function stayAtHQ(){S.pendingOffer=null;S.misses=1;S.inRank=Math.max(0,cycleQ[S.rank]-8);S.mood="work";
+ S.notice="계열사 이야기 없이 본사에 남아 다시 도전하기로 했다. 다음 승진 심사까지 시간을 벌었다.";
  S.log.push(S.notice);next();}
 function promotion(early){clearInterval(timer);S.screen='promotion';
  const target=S.rank+1,mAdj=marriagePromoAdj(target),sc=score()+(Math.random()*10-5)+mAdj;
@@ -3011,19 +3032,19 @@ function promotion(early){clearInterval(timer);S.screen='promotion';
   S.timeline.push(`${age}세 · ${ranks[target]} 승진 누락`);
   const why=toFail?"자격은 갖췄다는 평이지만, 올해 TO가 없었다. 동기 중 누군가가 그 자리를 가져갔다.":(!coreOK?"체력과 인맥은 좋지만 임원 심사에서 성과·평판의 무게가 모자랐다. 체력만으로는 상무 문턱을 넘지 못했다.":(S.rank>=8?"명단에 이름이 없다. 이사회가 '다음 기회를 보자'고 했다.":"명단에 이름이 없다. 상사가 '다음엔 TO가 늘 거야'라고 한다."));
   if(S.rank>=6&&S.misses>=2){body=`<h1>임원 재계약 탈락</h1><p class="sub">${why} 임원 계약이 연장되지 않았다. 대신 회사는 고문 자리를 제안했다. 고문은 임원을 지낸 사람에게 주어지는 은퇴 경로다.</p>`;btn=`<button class="primary" onclick="ending('advisor')">고문 제안을 받아 마무리하기</button><button style="width:100%;margin-top:8px" onclick="ending('execRetire')">고문 없이 임원으로 퇴임하기</button>`}
-  else if(target===6&&S.misses>=2&&!S.lowTier){
+  else if(target===6&&S.misses>=2&&!S.lowTier&&affOfferAllowed()){
    // 임원이 못 되면 고문이 아니라, 작은 계열사의 임원/부장 제안이 온다. 상무 제안은 자격에 근접한 소수에게만.
    const small=affiliatesByTier(3)[Math.floor(Math.random()*affiliatesByTier(3).length)];
    const execOffer=qualified&&sc>=threshold[target]+4&&Math.random()<0.06;
-   S.pendingOffer={affiliate:small,rank:execOffer?6:5,exec:execOffer};
+   S.pendingOffer={affiliate:small,rank:execOffer?6:5,exec:execOffer};markAffOffer();
    body=`<h1>임원 승진 탈락, 그리고 제안</h1><p class="sub">${why} 본사 임원의 문은 닫혔지만, 작은 계열사 ${small}에서 ${execOffer?"상무(임원)":"부장(본부장)"} 자리를 제안해왔다. 연봉은 본사보다 낮고, 한 번 가면 본사로 다시 돌아올 확률은 크게 낮아진다. 거절하고 본사에 남으면 다음 기회는 더 줄어든다. 신입 1,000명 중 임원은 약 7명. 대부분은 이런 갈림길에서 선택한다.</p>`;
    btn=`<button class="primary" onclick="acceptAffiliateOffer()">${small} ${execOffer?"상무":"부장"} 제안을 받아들인다</button><button style="width:100%;margin-top:8px" onclick="declineAffiliateOffer()">거절하고 본사에 남아 다시 도전한다</button><button style="width:100%;margin-top:8px" onclick="ending('leave')">회사를 떠나 새 길을 택한다</button>`}
-  else if(S.misses>=(S.rank>=3?2:3)&&S.rank>=3&&!S.lowTier&&Math.random()<(S.rank>=4?0.45:0.25)){
+  else if(S.misses>=(S.rank>=3?2:3)&&S.rank>=3&&!S.lowTier&&affOfferAllowed()&&Math.random()<(S.rank>=4?0.45:0.25)){
    const small=affiliatesByTier(3)[Math.floor(Math.random()*affiliatesByTier(3).length)];
-   S.pendingOffer={affiliate:small,rank:5,exec:false};
+   S.pendingOffer={affiliate:small,rank:5,exec:false};markAffOffer();
    body=`<h1>승진 누락, 그리고 제안</h1><p class="sub">${why} 본사에서는 천장이 보이지만, 작은 계열사 ${small}에서 부장 자리를 제안해왔다. 직급은 오르지만 연봉 구간은 낮아지고, 본사로 다시 돌아올 확률은 크게 낮아진다. 거절하면 본사에 남지만 다음 기회는 줄어든다.</p>`;
    btn=`<button class="primary" onclick="acceptAffiliateOffer()">${small} 부장 제안을 받아들인다</button><button style="width:100%;margin-top:8px" onclick="declineAffiliateOffer()">거절하고 본사에 남아 다시 도전한다</button><button style="width:100%;margin-top:8px" onclick="ending('leave')">회사를 떠나 새 길을 택한다</button>`}
-  else if(S.misses>=(S.rank>=3?2:3)){body=`<h1>승진 누락, 그리고 결심</h1><p class="sub">${why} ${S.lowTier?"작은 계열사에서도 천장이 보였다. 본사 복귀는 이미 멀어진 길이었다.":"이 회사에서 천장이 보였다."} 이직·퇴직을 택하는 사람이 대부분이다.</p>`;btn=`<button class="primary" onclick="ending('leave')">새 길을 택하기</button>`}
+  else if(S.misses>=(S.rank>=3?2:3)){body=`<h1>승진 누락, 그리고 결심</h1><p class="sub">${why} ${S.lowTier?"작은 계열사에서도 천장이 보였다.":"이번에는 이름이 없었다."} 본사에 남아 다시 도전하거나, 새 길을 택할 수 있다.</p>`;btn=`<button class="primary" onclick="stayAtHQ()">본사에 남아 다시 도전한다</button><button style="width:100%;margin-top:8px" onclick="ending('leave')">새 길을 택하기</button>`}
   else body=`<h1>승진 누락</h1><p class="sub">${why} 그 말을 믿을지는 당신의 선택이다. 1년 뒤 다시 심사받는다.</p>`}
  const t=nextTip();
  $("app").innerHTML=head()+`<div class="card"><div class="pill">승진 발표일 · ${ranks[target]} 심사</div>${body}

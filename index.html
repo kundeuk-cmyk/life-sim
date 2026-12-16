@@ -123,12 +123,67 @@ body.shake #app{animation:shake .5s cubic-bezier(.36,.07,.19,.97) both}
 .chartsvg{width:100%;height:auto;display:block}
 .chartlegend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#555;margin-top:6px}
 .chartlegend i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
+/* ── 모바일 고정 HUD & 상시 집중 방침 ── */
+body.playing .wrap{padding-top:0}
+body.playing .topbar,body.playing .wrap>h1,body.playing .wrap>p.sub{display:none}
+.sticky-hud{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.97);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);margin:0 -16px 8px;padding:7px 12px 8px;border-bottom:1px solid #e3e3e3;box-shadow:0 4px 14px rgba(17,17,17,.06)}
+.hud-r1{display:flex;align-items:center;gap:7px}
+.hud-av{width:38px;height:38px;border-radius:11px;object-fit:cover;object-position:top center;border:1px solid #e3e3e3;flex:none;background:#0d1526;display:block}
+.hud-av.low{filter:grayscale(.7) brightness(.7)}
+.hud-id{min-width:0;flex:1;line-height:1.25}
+.hud-id b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud-id span{display:block;font-size:11px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud-ctl{display:flex;align-items:center;gap:3px;flex:none}
+.hud-ctl .speed{display:flex;gap:2px}
+.hud-ctl .speed button{padding:4px 4px;font-size:10.5px;border-radius:8px;text-align:center;line-height:1.2;min-width:0}
+.hud-ico{width:30px;height:30px;padding:0;text-align:center;font-size:14px;border-radius:9px;flex:none;line-height:1}
+.hud-btn{padding:0 7px;height:30px;font-size:12px;font-weight:800;border-radius:9px;text-align:center;flex:none}
+.hud-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}
+.hstat{background:#f6f6f6;border-radius:9px;padding:4px 2px;text-align:center;line-height:1.15;min-width:0}
+.hstat b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hstat span{display:block;font-size:10px;color:#666}
+.hstat.danger{background:#fff1ef;box-shadow:0 0 0 1px #f2b8ae inset}
+.hstat.danger b{color:#c0392b}
+.hud-timer{display:flex;align-items:center;gap:8px;margin-top:5px}
+.hud-timer .bar{flex:1;height:5px}
+.hud-timer #clock{font-size:11px;color:#555;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+.hud-stance{display:grid;grid-template-columns:auto repeat(5,1fr);gap:4px;align-items:stretch;margin-top:6px}
+.stance-cap{font-size:9px;line-height:1.05;font-weight:800;color:#666;display:flex;align-items:center;text-align:center;padding-right:1px}
+.stance-btn{padding:4px 1px;font-size:11.5px;font-weight:700;text-align:center;border-radius:99px;border:1px solid #ddd;background:#fff;white-space:nowrap;line-height:1.25;min-height:30px;position:relative;color:#111}
+.stance-btn.on,.stance-btn.on:hover,.stance-btn.on:active,.stance-btn.on:focus{background:#111;color:#fff;border-color:#111}
+.stance-btn.hint{border-color:#e0a526;background:#fffaf0}
+.stance-btn.hint.on{background:#111;color:#fff;border-color:#111}
+.stance-btn .hintdot{position:absolute;top:2px;right:3px;width:6px;height:6px;border-radius:50%;background:#e67e22;animation:pulseDot 1.1s ease-in-out infinite}
+@keyframes pulseDot{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.2)}}
+.evcard{padding:12px 13px;margin:8px 0 9px;border-radius:16px}
+.evcard .evhead{gap:10px}
+.evart{width:78px;height:92px;max-height:110px;object-position:top center;border-radius:10px}
+.evq{font-size:16px;line-height:1.5}
+.choices{display:grid;gap:7px;margin-top:10px}
+.choice{padding:9px 12px;border-radius:12px;line-height:1.35}
+.choice b{font-size:14.5px}
+.evfoot{font-size:11px!important;margin:7px 0 0!important}
+.logcard{padding:10px 13px;margin:8px 0 0;border-radius:16px}
+.logtitle{font-size:12px;color:#555}
+.log{max-height:84px;font-size:12px;line-height:1.65}
+.resultcard p{font-size:15px!important;line-height:1.55!important}
+.resultcard .primary{margin-top:10px;padding:11px}
+.detailbox{padding:14px}
+.detail-sec{border-top:1px solid #eee;margin-top:10px;padding-top:9px}
+.dhead{font-weight:800;font-size:13px;margin-bottom:5px}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.dcell{background:#fafafa;border:1px solid #eee;border-radius:10px;padding:5px 8px;line-height:1.3;min-width:0}
+.dcell span{display:block;font-size:10px;color:#777}
+.dcell b{display:block;font-size:12.5px;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;bottom:16px;transform:translate(-50%,12px);background:rgba(17,17,17,.92);color:#fff;font-size:13px;font-weight:700;padding:9px 14px;border-radius:99px;z-index:1000;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:380px){.stance-btn{font-size:10.5px}.hud-id b{font-size:12.5px}.hud-ctl .speed button{padding:4px 4px;font-size:10px}}
 @media(max-width:560px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.gender-row{grid-template-columns:1fr 1fr}.dexgrid{grid-template-columns:1fr}.actiongrid{grid-template-columns:1fr}.actionbtn:last-child{grid-column:auto}.herobox{gap:10px}.herowrap{width:96px;height:124px}.herobox.is-chair .herowrap{width:104px;height:132px}.battle-hero{height:180px}}
 
 </style></head><body><div class="wrap">
 <div class="topbar"><span class="pill">대기업 인생 시뮬레이션 · 사원부터 회장까지 · 한 분기 = 1분</span><button id="soundbtn" class="soundbtn" onclick="toggleSound()">🔊 효과음 ON</button></div>
 <h1>신입사원부터 회장까지</h1>
-<p class="sub">능력치를 굴리고 직무를 고르면, 시간이 자동으로 흐릅니다. 한 분기는 1배속에서 1분. 그동안 일상 로그가 쌓이고, 언제든 선택할 수 있습니다. 선택하지 않으면 현상 유지로 넘어갑니다. 실제 통계 팁이 중간에 끼어들고, 승진 판정 기준은 아무도 정확히 모릅니다.<br><b>이번 확장:</b> 매 분기 직접 고르는 ‘집중 행동’, 평소 모아 둔 ‘단서’로 결정적 순간에 자료를 내미는 ‘팩트 반박’, 그리고 12가지 엔딩 도감.</p>
+<p class="sub">능력치를 굴리고 직무를 고르면, 시간이 자동으로 흐릅니다. 한 분기는 1배속에서 1분. 그동안 일상 로그가 쌓이고, 언제든 선택할 수 있습니다. 선택하지 않으면 현상 유지로 넘어갑니다. 실제 통계 팁이 중간에 끼어들고, 승진 판정 기준은 아무도 정확히 모릅니다.<br><b>이번 확장:</b> 상단에 고정된 바에서 언제든 바꾸는 ‘집중 방침’, 평소 모아 둔 ‘단서’로 결정적 순간에 자료를 내미는 ‘팩트 반박’, 그리고 12가지 엔딩 도감.</p>
 <div id="app"></div>
 </div>
 <script>const $=id=>document.getElementById(id);
@@ -412,7 +467,7 @@ const genderEvents={
 
 
 /* ============================================================
-   1.5 EXTENSIONS — 집중 행동 / 단서 / 팩트 반박 / 엔딩 도감 / 사운드
+   1.5 EXTENSIONS — 집중 방침 / 단서 / 팩트 반박 / 엔딩 도감 / 사운드
    ============================================================ */
 const CLUES={
  minutes:{id:"minutes",name:"회의록 사본",tag:"기록",desc:"내가 작성자·발표자로 남은 회의록 사본. 누가 언제 무슨 결정을 했는지 그대로 남아 있다."},
@@ -421,11 +476,11 @@ const CLUES={
  cost:{id:"cost",name:"원가 단가표",tag:"데이터",desc:"협력사 견적과 원자재 단가를 분기별로 정리해 둔 원가표. 인상 통보 시점까지 남아 있다."}
 };
 const ACTIONS=[
- {id:"work",icon:"💼",name:"실무 성과 집중",desc:"핵심 과제에 몰입한다. 성과 상승·체력 소모, 상사 신뢰 소폭 상승. 단서(기록)를 손에 넣기도 한다.",fx:{성과:7,체력:-6},px:{boss:3}},
- {id:"net",icon:"🤝",name:"사내 인맥 관리",desc:"점심·동호회·회식으로 관계를 넓힌다. 평판·매력과 상사·동기·옆 팀 신뢰 상승. 가끔 지시·승인 기록을 백업한다.",fx:{평판:6,매력:1,체력:-2,자산:-30},px:{boss:4,peer:4,neighbor:3}},
- {id:"invest",icon:"📈",name:"주식·부동산 재테크",desc:"여유 자금을 굴린다. 운에 따라 수익 또는 손실이 갈린다. 자산이 클수록 결과도 커진다.",fx:{체력:-1}},
- {id:"health",icon:"🏃",name:"체력·건강 관리",desc:"운동·검진으로 몸을 관리한다. 체력이 오르고 당분간 체력 저하가 줄어든다.",fx:{체력:9,자산:-40}},
- {id:"prep",icon:"🚀",name:"이직·창업 준비",desc:"외부 네트워크와 포트폴리오를 쌓는다. ‘커리어 준비도’가 오르고 스카우트·창업·조기 은퇴·교수 전직의 문이 열린다. 이번 분기 성과는 잠시 주춤.",fx:{성과:-2,체력:-3,자산:-40}}
+ {id:"work",icon:"💼",short:"실무",tip:"성과↑ · 체력↓ · 상사 신뢰 소폭↑ · 단서 확률 높음",name:"실무 성과 집중",desc:"핵심 과제에 몰입한다. 성과 상승·체력 소모, 상사 신뢰 소폭 상승. 단서(기록)를 손에 넣기도 한다.",fx:{성과:7,체력:-6},px:{boss:3}},
+ {id:"net",icon:"🤝",short:"인맥",tip:"평판·매력↑ · 상사·동기·옆 팀 신뢰↑ · 지시·승인 단서 가끔",name:"사내 인맥 관리",desc:"점심·동호회·회식으로 관계를 넓힌다. 평판·매력과 상사·동기·옆 팀 신뢰 상승. 가끔 지시·승인 기록을 백업한다.",fx:{평판:6,매력:1,체력:-2,자산:-30},px:{boss:4,peer:4,neighbor:3}},
+ {id:"invest",icon:"📈",short:"재테크",tip:"여유자금 운용 · 수익·손실은 운에 따라 · 체력 소폭↓",name:"주식·부동산 재테크",desc:"여유 자금을 굴린다. 운에 따라 수익 또는 손실이 갈린다. 자산이 클수록 결과도 커진다.",fx:{체력:-1}},
+ {id:"health",icon:"🏃",short:"건강",tip:"체력↑ · 3분기 동안 체력 저하 완화 · 지출 40만 원",name:"체력·건강 관리",desc:"운동·검진으로 몸을 관리한다. 체력이 오르고 당분간 체력 저하가 줄어든다.",fx:{체력:9,자산:-40}},
+ {id:"prep",icon:"🚀",short:"준비",tip:"커리어 준비도↑ · 이직·창업 문턱 · 성과·체력·지출 소폭↓",name:"이직·창업 준비",desc:"외부 네트워크와 포트폴리오를 쌓는다. ‘커리어 준비도’가 오르고 스카우트·창업·조기 은퇴·교수 전직의 문이 열린다. 이번 분기 성과는 잠시 주춤.",fx:{성과:-2,체력:-3,자산:-40}}
 ];
 const ENDINGS={
  chairman:{title:"회장으로 은퇴",emoji:"👑",line:"신입사원에서 회장까지. 1,000명 중 7명도 닿지 못하는 자리, 그 위까지 갔다. 은퇴 후에는 명예회장·고문 제안이 이어졌다.",hint:"사장 다음 자리까지 오르면 열린다."},
@@ -534,6 +589,8 @@ function migrateState(){
  if(typeof S.battleWins!=="number")S.battleWins=0;
  if(!S.battleNext)S.battleNext={credit:5,audit:14,exec:28};
  if(typeof S.actionTurn!=="number")S.actionTurn=-1;
+ if(!S.stance||!ACTIONS.some(a=>a.id===S.stance))S.stance="work";
+ if(typeof S.stanceTurn!=="number")S.stanceTurn=(S.actionTurn===S.turn?S.turn:-1);
  if(!S.used)S.used={};
  if(!Array.isArray(S.history)||!S.history.length)S.history=[{turn:S.turn,age:ageNow(),자산:Math.round(S.자산),rank:S.rank}];
 }
@@ -557,35 +614,59 @@ const SFX={
  promote(){[523.25,659.25,783.99,1046.5,1318.5,1568].forEach((f,i)=>beep(f,0.2,"triangle",0.055,i*0.09));beep(1568,0.55,"sine",0.05,0.58)},
  rebuttal(){beep(180,0.16,"sawtooth",0.06,0,90);[523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=>beep(f,0.24,"triangle",0.06,0.18+i*0.1));beep(1046.5,0.6,"sine",0.05,0.72)}
 };
-function syncSoundBtn(){const b=document.getElementById("soundbtn");if(b)b.textContent=soundOn?"🔊 효과음 ON":"🔇 효과음 OFF"}
+function syncSoundBtn(){const b=document.getElementById("soundbtn");if(b)b.textContent=soundOn?"🔊 효과음 ON":"🔇 효과음 OFF";const h=document.getElementById("hudsound");if(h){h.textContent=soundOn?"🔊":"🔇";h.title=soundOn?"효과음 켜짐 (누르면 끄기)":"효과음 꺼짐 (누르면 켜기)"}}
 function toggleSound(){soundOn=!soundOn;try{localStorage.setItem("corp_life_sim_sound",soundOn?"on":"off")}catch(e){}syncSoundBtn();if(soundOn)SFX.click()}
 document.addEventListener("click",function(e){const t=e.target;if(t&&t.closest&&t.closest("button")&&!t.closest("#soundbtn")&&!t.closest("#cutin"))SFX.click()},true);
-function actionScreenHTML(){
- const a=S.actionCounts||{},tot=Object.values(a).reduce((x,y)=>x+y,0);
- return `<div class="card"><div class="pill">이번 분기 집중 행동 · 1가지만 고르세요</div>
- <b style="font-size:18px;line-height:1.5">${ageNow()}세 ${ranks[S.rank]} · ${S.job} — 이번 분기는 어디에 힘을 쓸까?</b>
- <p class="sub">무작위 이벤트와 별개로, 플레이어가 직접 고르는 분기 행동입니다. 빌드에 맞게 전략을 짜 보세요.${tot?` <span class="pill">지금까지 ${ACTIONS.map(x=>x.name+" "+(a[x.id]||0)).filter(x=>!x.endsWith(" 0")).join(" · ")||"없음"}</span>`:""}</p>
- <div class="actiongrid">${ACTIONS.map(x=>`<button class="actionbtn" onclick="chooseAction('${x.id}')"><b>${x.icon} ${x.name}</b><span>${x.desc}</span><small>누적 ${a[x.id]||0}회</small></button>`).join("")}</div>
- <div class="people" style="margin-top:12px"><span class="pill">커리어 준비도 ${Math.round(S.prep||0)}/100</span><span class="pill">보유 단서 ${(S.evidences||[]).length}/4</span><span class="pill">반박 성공 ${S.battleWins||0}회</span><span class="pill">자산 ${fmtMoney(S.자산)}</span></div></div>`;
+function stanceOf(id){return ACTIONS.find(x=>x.id===id)||ACTIONS[0]}
+function stanceHintOf(id){
+ if(!S)return "";
+ if(id==="health"&&S.체력<35)return "체력 위험 — 지금 건강 관리가 필요합니다";
+ if(id==="invest"&&S.자산<200)return "자산 부족 — 여유자금이 적어 손실 위험이 큽니다";
+ if(id==="prep"&&(S.prep||0)>=40&&S.rank>=4&&S.rank<10)return "커리어 준비도 충분 — 스카우트 제안이 올 수 있습니다";
+ return "";
 }
-function chooseAction(id){
- const a=ACTIONS.find(x=>x.id===id);if(!a)return;
- if(!S.actionCounts)S.actionCounts={};
- S.actionCounts[id]=(S.actionCounts[id]||0)+1;
- S.actionTurn=S.turn;S.lastActionName=a.name;
+let toastTimer=null;
+function flashToast(msg){
+ let el=document.getElementById("toast");
+ if(!el){el=document.createElement("div");el.id="toast";el.className="toast";document.body.appendChild(el)}
+ el.textContent=msg;el.classList.add("show");
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>{if(el)el.classList.remove("show")},1700);
+}
+function applyStance(id){
+ const a=stanceOf(id);
+ if(!S.actionCounts)S.actionCounts={work:0,net:0,invest:0,health:0,prep:0};
+ S.actionCounts[a.id]=(S.actionCounts[a.id]||0)+1;
+ S.actionTurn=S.turn;S.lastActionName=a.name;S.stance=a.id;
  apply(a.fx);if(a.px)applyPeople(a.px);
  let extra="",gained=null;
- if(id==="invest"){const stake=Math.max(200,Math.min(5000,Math.round(Math.abs(S.자산)*0.18)));const r=(Math.random()-0.44)*(0.5+S.운/150);const gain=Math.round(stake*r);S.자산+=gain;extra=` 재테크 결과 ${gain>=0?"+":""}${fmtMoney(gain)}.`;S.mood=gain>=0?"proud":"sad";}
- if(id==="health"){S.healthInvestCount=(S.healthInvestCount||0)+1;S.careUntil=Math.max(S.careUntil||0,S.turn+3);extra=" 당분간 체력 저하가 줄어든다.";S.mood="proud";}
- if(id==="prep"){const add=12+Math.floor(Math.random()*6);S.prep=Math.min(100,(S.prep||0)+add);extra=` 커리어 준비도 +${add} (현재 ${Math.round(S.prep)}/100).`;S.mood="study";}
- if(id==="work")S.mood="work";
- if(id==="net")S.mood="proud";
- const chance=id==="work"?((S.evidences&&S.evidences.length===0)?1:0.65):id==="net"?0.35:id==="prep"?0.25:0;
- if(chance>0)gained=maybeEvidence("",chance,id);
+ if(a.id==="invest"){const stake=Math.max(200,Math.min(5000,Math.round(Math.abs(S.자산)*0.18)));const r=(Math.random()-0.44)*(0.5+S.운/150);const gain=Math.round(stake*r);S.자산+=gain;extra=` 재테크 결과 ${gain>=0?"+":""}${fmtMoney(gain)}.`;S.mood=gain>=0?"proud":"sad";}
+ if(a.id==="health"){S.healthInvestCount=(S.healthInvestCount||0)+1;S.careUntil=Math.max(S.careUntil||0,S.turn+3);extra=" 당분간 체력 저하가 줄어든다.";S.mood="proud";}
+ if(a.id==="prep"){const add=12+Math.floor(Math.random()*6);S.prep=Math.min(100,(S.prep||0)+add);extra=` 커리어 준비도 +${add} (현재 ${Math.round(S.prep)}/100).`;S.mood="study";}
+ if(a.id==="work")S.mood="work";
+ if(a.id==="net")S.mood="proud";
+ const chance=a.id==="work"?((S.evidences&&S.evidences.length===0)?1:0.65):a.id==="net"?0.35:a.id==="prep"?0.25:0;
+ if(chance>0)gained=maybeEvidence("",chance,a.id);
+ S.log.push(`[집중 방침 · ${a.short}] ${extra?extra.trim():a.desc}${gained?` 🔍 증거 확보: [${gained.name}]`:""}`);
  if(gained)SFX.evidence();else SFX.action();
- S.log.push(`[집중 행동] ${a.name}: ${extra?extra.trim():a.desc}${gained?` 🔍 증거 확보: [${gained.name}]`:""}`);
+ return {a,gained,extra};
+}
+// 분기 정산: 한 턴에 한 번만 현재 방침 효과를 자동 적용
+function applyStanceForTurn(){
+ if(!S||S.ended)return null;
+ if(S.stanceTurn===S.turn)return null;
+ S.stanceTurn=S.turn;
+ return applyStance(S.stance);
+}
+function setStance(id){
+ if(!S||S.ended)return;
+ if(!ACTIONS.some(x=>x.id===id))return;
+ const a=stanceOf(id);
+ if(S.stance===id){flashToast(`이미 ‘${a.short}’ 방침이 적용 중입니다`);return;}
+ S.stance=id;
+ document.querySelectorAll(".stance-btn").forEach(b=>{const on=b.getAttribute("data-stance")===id;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")});
+ const ns=document.getElementById("nextstance");if(ns)ns.textContent=` · 다음 분기 방침 ${a.icon} ${a.short}`;
+ flashToast(`집중 방침 → ${a.icon} ${a.short} · 다음 분기 정산부터 적용`);
  saveGame();
- next();
 }
 let battleIdx=0,battleSel=null;
 function rebuttalEvent(kind){
@@ -598,6 +679,7 @@ function startRebuttal(ev){
  renderBattle();saveGame();
 }
 function renderBattle(){
+ closeDetail();
  const ev=currentEvent;if(!ev||!ev.rebuttal)return;
  const r=ev.rebuttal,st=r.statements,i=battleIdx;
  const clues=(S.evidences||[]).map(id=>CLUES[id]).filter(Boolean);
@@ -1294,7 +1376,7 @@ function startAssign(type,label,affiliate,job,dur){
  S.affiliate=affiliate;S.job=job;S.people.boss=48;S.people.neighbor=42;
  S.timeline.push(`${ageNow()}세 · ${label} (${affiliate} ${job})`);
  return ` 소속이 ${affiliate} ${job}(으)로 바뀌었다. ${Math.round(dur/4*10)/10}년 뒤 복귀한다.`;}
-function choose(i,auto){clearInterval(timer);const ev=currentEvent;
+function choose(i,auto){clearInterval(timer);closeDetail();const ev=currentEvent;
  // 시간 초과는 마지막 선택지가 아니라 진짜 현상 유지다. 결혼 거절·전직 수락 같은 결정이 자동으로 일어나면 안 된다.
  const c=auto?["현상 유지",{체력:2},"특별한 결정 없이 분기가 흘러갔다. 기회는 지나갔지만, 원치 않는 결정도 없었다.",null]:(ev.c[i]||ev.c[ev.c.length-1]);
  if(auto&&ev.isChild)S.childDue=S.turn+3; // 결정 안 하면 3분기 뒤 다시 묻는다 (매 분기 반복 방지)
@@ -1416,10 +1498,10 @@ function choose(i,auto){clearInterval(timer);const ev=currentEvent;
   S.log.push(S.체력<22?"번아웃 신호가 뚜렷하다. 잠이 안 오고, 작은 일에도 화가 난다. 이대로면 입원까지 간다.":"건강검진 경고와 과로가 겹쳤다. 지금 관리하지 않으면 몸이 먼저 멈춘다.");}
  const showTip=(S.turn%3===0);
  const t=showTip?nextTip():null;
- $("app").innerHTML=head()+`<div class="card"><div class="pill">${auto?"시간 경과":"선택 결과"}</div>${gained?`<div class="evbadge">🔍 증거 확보: ${gained.name}</div>`:""}
- <p style="font-size:17px;line-height:1.65"><b>${c[2]}${extra}${tendNote}</b></p><p class="sub">${money} · 현재 자산 ${fmtMoney(S.자산)}</p>
+ $("app").innerHTML=head()+`<div class="card evcard resultcard"><div class="pill">${auto?"시간 경과":"선택 결과"}</div>${gained?`<div class="evbadge">🔍 증거 확보: ${gained.name}</div>`:""}
+ <p style="font-size:17px;line-height:1.65"><b>${c[2]}${extra}${tendNote}</b></p><p class="sub">${money} · 현재 자산 ${fmtMoney(S.자산)}<span id="nextstance">${S.stance?` · 다음 분기 방침 ${stanceOf(S.stance).icon} ${stanceOf(S.stance).short}`:""}</span></p>
  <button class="primary" onclick="next()">다음 분기로</button></div>
- ${showTip?tipCard(t):""}`;if(gained)SFX.evidence();drawPx();}
+ ${showTip?tipCard(t):""}`;if(gained)SFX.evidence();drawPx();syncChrome();}
 
 
 /* ============================================================
@@ -1454,18 +1536,95 @@ function saveGame(){try{if(S&&!S.ended)localStorage.setItem(SAVE_KEY,JSON.string
 function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);return raw?JSON.parse(raw):null}catch(e){return null}}
 function clearSave(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}}
 function resumeSaved(){const d=loadGame();if(!d||!d.S)return;S=d.S;speed=d.speed||1;elapsed=0;currentEvent=d.currentEvent||null;migrateState();if(d.S.screen==="battle"&&currentEvent&&currentEvent.isRebuttal){startRebuttal(currentEvent);return}next()}
-function head(){const y=Math.floor(S.turn/4)+1,q=S.turn%4+1,age=ageNow(),remA=S.assign?Math.max(0,S.assign.until-S.turn):0;
- return `<div class="card">${scene()}<div class="row"><b>${age}세 · 입사 ${y}년차 ${q}분기 · ${S.job} ${ranks[S.rank]}</b>
- <span class="speed">${[0,1,4,16].map(s=>`<button class="${speed===s?'on':''}" onclick="setSpeed(${s})">${s===0?"정지":s+"×"}</button>`).join(" ")}</span></div>
- <div class="sub" style="font-size:13px">${S.gender} · ${S.affiliate} (${tierLabel[tierOf(S.affiliate)]}) · ${S.job} · 연봉 ${fmtMoney(currentSalary())}${S.lowTier?' · 본사 복귀 어려움':''}${S.married?` · 가정 안정도 ${Math.round(S.가정안정도)}`:''}${S.assign?` · ${S.assign.label} 중 (${remA>0?`복귀까지 ${remA}분기`:"이번 분기 복귀 예정"})`:""}${S.union?" · 노조 가입":""}${S.partner?` · 배우자 ${S.partner.name}(${S.partner.type})`:S.married?" · 기혼":""}${S.secretary?" · 비서실 경력":""}${S.overseas?" · 해외파견 경력":""}${S.study?" · 해외유학 경력":""}</div>
- <div class="bar" style="margin:12px 0 6px"><i id="prog"></i></div>
- <div class="row"><span class="pill" id="clock">이번 분기 남은 시간 1:00 (${speed===0?"일시정지":speed+"배속"})</span><span class="pill">선택 안 하면 현상 유지</span></div>
- <div class="stats" style="margin-top:12px">${["성과","평판","매력","체력"].map(k=>`<div class="stat"><b>${Math.round(S[k])}</b><span>${k}</span></div>`).join("")}<div class="stat"><b style="font-size:15px;padding-top:3px">${fmtMoney(S.자산)}</b><span>자산</span></div></div>
- <div class="people"><span class="pill">성향 · ${tendTitle()}</span><span class="pill">${tendLabel("원칙",S.tend.원칙)}</span><span class="pill">${tendLabel("도전",S.tend.도전)}</span><span class="pill">${tendLabel("조직",S.tend.조직)}</span></div>
- <div class="people">${placeOf()==="overseas"?`<span class="pill">현지 법인장 신뢰 ${Math.round(S.people.boss)}</span><span class="pill">현지 직원 신뢰 ${Math.round(S.people.peer)}</span><span class="pill">본사 담당자 ${Math.round(S.people.neighbor)}</span>`:placeOf()==="secretary"?`<span class="pill">회장 신뢰 ${Math.round(S.people.boss)}</span><span class="pill">비서실 동료 ${Math.round(S.people.peer)}</span><span class="pill">임원들과의 거리 ${Math.round(S.people.neighbor)}</span>`:placeOf()==="study"?`<span class="pill">지도교수 ${Math.round(S.people.boss)}</span><span class="pill">동기 네트워크 ${Math.round(S.people.peer)}</span><span class="pill">현지 친구 ${Math.round(S.people.neighbor)}</span>`:`<span class="pill">상사 친밀도 ${Math.round(S.people.boss)}</span><span class="pill">동기 서연 ${Math.round(S.people.peer)}</span><span class="pill">옆 팀 상사 ${Math.round(S.people.neighbor)}</span>`}<span class="pill">${S.partner?"배우자 "+S.partner.name:(S.colleagues.find(c=>c.romance==="dating")?"연인 "+S.colleagues.find(c=>c.romance==="dating").name:S.externalDating?"연인 "+S.externalDating.name:"동료")} 친밀도 ${Math.round(S.people.crush)}</span></div>
- <div class="people"><details class="evbox"><summary>🔍 단서 ${(S.evidences||[]).length}/4</summary><div class="evlist">${(S.evidences||[]).length?S.evidences.map(id=>CLUES[id]?`<div class="evitem"><b>${CLUES[id].name}</b><span>${CLUES[id].desc}</span></div>`:"").join(""):`<div class="evitem">아직 모은 단서가 없습니다. ‘실무 성과 집중’이나 꼼꼼한 선택지로 기록을 모아 두세요.</div>`}</div></details>${S.lastActionName?`<span class="pill">이번 분기 행동 · ${S.lastActionName}</span>`:""}<span class="pill">커리어 준비도 ${Math.round(S.prep||0)}</span><span class="pill">반박 성공 ${S.battleWins||0}회</span><button class="minibtn" onclick="openDex()">🏆 엔딩 도감 ${dexCount()}/${ENDING_ORDER.length}</button></div></div>`}
-function setSpeed(s){speed=s;document.querySelectorAll(".speed button").forEach((b,i)=>b.classList.toggle("on",[0,1,4,16][i]===s));const ck=$("clock");if(ck){const remain=Math.max(0,Math.ceil(QUARTER_SEC-elapsed));ck.textContent=`이번 분기 남은 시간 ${Math.floor(remain/60)}:${String(remain%60).padStart(2,"0")} (${speed===0?"일시정지":speed+"배속"})`}}
-function start(reroll){clearInterval(timer);
+function avatarSrc(){
+ const isChair=!!(S&&S.rank>=10);
+ const gender=S?S.gender:draftGender;
+ return isChair?"assets/chairman.png":(gender==="여성"?"assets/hero-female.png":"assets/hero-male.png");
+}
+function clockText(remain){
+ const m=Math.floor(remain/60),s=String(remain%60).padStart(2,"0");
+ return `${m}:${s} · ${speed===0?"정지":speed+"×"}`;
+}
+function syncChrome(){document.body.classList.toggle("playing",!!S)} // 제목·안내 문구는 시작 화면(S 없음)에서만
+function detailPeoplePills(){
+ const place=placeOf();
+ const p=place==="overseas"?[["현지 법인장 신뢰",S.people.boss],["현지 직원 신뢰",S.people.peer],["본사 담당자",S.people.neighbor]]
+ : place==="secretary"?[["회장 신뢰",S.people.boss],["비서실 동료",S.people.peer],["임원들과의 거리",S.people.neighbor]]
+ : place==="study"?[["지도교수",S.people.boss],["동기 네트워크",S.people.peer],["현지 친구",S.people.neighbor]]
+ : [["상사 친밀도",S.people.boss],["동기 서연",S.people.peer],["옆 팀 상사",S.people.neighbor]];
+ const dating=S.colleagues.find(c=>c.romance==="dating");
+ const crushLabel=S.partner?"배우자 "+S.partner.name:dating?"연인 "+dating.name:S.externalDating?"연인 "+S.externalDating.name:"연인·동료";
+ return p.concat([[crushLabel,S.people.crush]]).map(([k,v])=>`<span class="pill">${k} ${Math.round(v)}</span>`).join("");
+}
+function closeDetail(){const el=document.getElementById("detail");if(el)el.remove()}
+function openDetail(){
+ if(!S||document.getElementById("detail"))return;
+ const y=Math.floor(S.turn/4)+1,q=S.turn%4+1,age=ageNow(),remA=S.assign?Math.max(0,S.assign.until-S.turn):0;
+ const cnt=S.actionCounts||{};
+ const dating=S.colleagues.find(c=>c.romance==="dating");
+ const partner=S.partner?`배우자 ${S.partner.name} (${S.partner.type} 결혼${S.partner.route?" · "+S.partner.route:""})`:dating?`연인 ${dating.name} (${dating.dept})`:S.externalDating?`연인 ${S.externalDating.name}`:S.married?"기혼":"미혼";
+ const fam=S.married?`가정 안정도 ${Math.round(S.가정안정도)}`:"";
+ const flags=[S.assign?`${S.assign.label} 중 (복귀까지 ${remA}분기)`:"",S.union?"노조 가입":"",S.secretary?"비서실 경력":"",S.overseas?"해외파견 경력":"",S.study?"해외유학 경력":"",S.lowTier?"본사 복귀 어려움":""].filter(Boolean).join(" · ")||"없음";
+ const clues=(S.evidences||[]).map(id=>CLUES[id]).filter(Boolean);
+ const el=document.createElement("div");el.id="detail";el.className="modal";
+ el.innerHTML=`<div class="modalbox detailbox">
+ <div class="row"><b>📋 상세 정보</b><button class="minibtn" onclick="closeDetail()">닫기 ✕</button></div>
+ <div class="detail-sec" style="margin-top:8px">
+  <div class="dgrid">
+   <div class="dcell"><span>나이·연차</span><b>${age}세 · 입사 ${y}년차 ${q}분기</b></div>
+   <div class="dcell"><span>직급·직무</span><b>${ranks[S.rank]} · ${S.job}</b></div>
+   <div class="dcell"><span>소속</span><b>${S.affiliate} (${tierLabel[tierOf(S.affiliate)]})</b></div>
+   <div class="dcell"><span>연봉</span><b>${fmtMoney(currentSalary())}</b></div>
+   <div class="dcell"><span>성별</span><b>${S.gender}</b></div>
+   <div class="dcell"><span>가정</span><b>${partner}${fam?" · "+fam:""}</b></div>
+   <div class="dcell"><span>커리어 준비도</span><b>${Math.round(S.prep||0)}/100</b></div>
+   <div class="dcell"><span>성장·경력</span><b>${flags}</b></div>
+   <div class="dcell"><span>반박 성공</span><b>${S.battleWins||0}회 · 입원 ${S.hospitalCount||0}회</b></div>
+   <div class="dcell"><span>이번 분기 방침</span><b>${S.stance?stanceOf(S.stance).icon+" "+stanceOf(S.stance).name:"-"}</b></div>
+  </div>
+ </div>
+ <div class="detail-sec"><div class="dhead">성향 · ${tendTitle()}</div>
+  <div class="people" style="margin-top:2px"><span class="pill">${tendLabel("원칙",S.tend.원칙)}</span><span class="pill">${tendLabel("도전",S.tend.도전)}</span><span class="pill">${tendLabel("조직",S.tend.조직)}</span></div>
+  <div class="dhead" style="margin-top:9px">친밀도</div><div class="people" style="margin-top:2px">${detailPeoplePills()}</div>
+ </div>
+ <div class="detail-sec"><div class="dhead">🔍 보유 단서 ${clues.length}/4</div>
+  ${clues.length?clues.map(cl=>`<div class="evitem"><b>${cl.name}</b><span>${cl.desc}</span></div>`).join(""):`<div class="sub" style="font-size:13px;margin:0">아직 모은 단서가 없습니다. ‘실무’·‘인맥’ 방침이나 꼼꼼한 선택지로 기록을 모아 두세요.</div>`}
+ </div>
+ <div class="detail-sec"><div class="dhead">집중 방침 누적</div>
+  <div class="people" style="margin-top:2px">${ACTIONS.map(x=>`<span class="pill">${x.icon} ${x.short} ${cnt[x.id]||0}회</span>`).join("")}${S.lastActionName?`<span class="pill">최근 · ${S.lastActionName}</span>`:""}</div>
+ </div>
+ <div class="detail-sec"><div class="dhead">최근 일상 로그</div><div class="log" style="max-height:150px;font-size:13px">${S.log.slice(-14).map(x=>"· "+x).join("<br>")}</div></div>
+ <button class="primary" style="margin-top:12px" onclick="closeDetail();openDex()">🏆 엔딩 도감 (${dexCount()}/${ENDING_ORDER.length})</button>
+ </div>`;
+ el.addEventListener("click",e=>{if(e.target===el)closeDetail()});
+ document.body.appendChild(el);
+}
+function head(){
+ const y=Math.floor(S.turn/4)+1,age=ageNow(),remA=S.assign?Math.max(0,S.assign.until-S.turn):0;
+ const remain=Math.max(0,Math.ceil(QUARTER_SEC-elapsed));
+ const hpLow=S.체력<35;
+ const stanceBtns=ACTIONS.map(a=>{
+  const on=S.stance===a.id,hint=stanceHintOf(a.id);
+  const tip=`${a.name} — ${a.tip}${hint?" · "+hint:""} (누르면 다음 분기 정산부터 적용)`;
+  return `<button class="stance-btn${on?" on":""}${hint?" hint":""}" data-stance="${a.id}" aria-pressed="${on}" title="${tip}" aria-label="${tip}" onclick="setStance('${a.id}')">${a.icon}${a.short}${hint?'<i class="hintdot"></i>':""}</button>`;
+ }).join("");
+ const stats=["성과","평판","매력","체력"].map(k=>`<div class="hstat${k==="체력"&&hpLow?" danger":""}" title="${k} ${Math.round(S[k])}"><b>${Math.round(S[k])}</b><span>${k}</span></div>`).join("");
+ const aff=S.affiliate.replace(/\(.*\)$/,"");
+ return `<div class="sticky-hud" id="hud">
+  <div class="hud-r1">
+   <img class="hud-av${S.체력<32?" low":""}" src="${avatarSrc()}" alt="현재 캐릭터">
+   <div class="hud-id" title="${age}세 · ${y}년차 · ${ranks[S.rank]} · ${S.job} · ${S.affiliate}"><b>${age}세 · ${y}년차</b><span>${ranks[S.rank]} · ${S.job} · ${aff}${remA?` · ${S.assign.label} ${remA}분기 남음`:""}</span></div>
+   <div class="hud-ctl"><span class="speed">${[0,1,4,16].map(s=>`<button class="${speed===s?"on":""}" onclick="setSpeed(${s})">${s===0?"정지":s+"×"}</button>`).join("")}</span>
+    <button id="hudsound" class="hud-ico" onclick="toggleSound()" title="효과음">${soundOn?"🔊":"🔇"}</button>
+    <button class="hud-btn" onclick="openDetail()" title="성향·친밀도·단서·로그·엔딩 도감">상세</button></div>
+  </div>
+  <div class="hud-stats">${stats}<div class="hstat" title="자산 ${fmtMoney(S.자산)}"><b>${fmtShortAsset(S.자산)}</b><span>자산</span></div></div>
+  <div class="hud-timer"><div class="bar"><i id="prog"></i></div><span id="clock">${clockText(remain)}</span></div>
+  <div class="hud-stance" title="집중 방침 — 진행 중 언제든 바꿀 수 있고, 바꾼 방침은 다음 분기 정산부터 적용됩니다"><span class="stance-cap">집중<br>방침</span>${stanceBtns}</div>
+ </div>`;
+}
+function setSpeed(s){speed=s;document.querySelectorAll(".speed button").forEach((b,i)=>b.classList.toggle("on",[0,1,4,16][i]===s));const ck=$("clock");if(ck){const remain=Math.max(0,Math.ceil(QUARTER_SEC-elapsed));ck.textContent=clockText(remain)}}
+function start(reroll){clearInterval(timer);document.body.classList.remove("playing");
  if(reroll||!draftStats)draftStats={업무:roll(),정치:roll(),매력:roll(),체력:roll(),운:roll()};
  const a=draftStats,saved=loadGame();
  $("app").innerHTML=(saved&&saved.S?`<div class="card notice"><div class="row"><b>진행 중이던 커리어가 있습니다 (${saved.S.startAge+Math.floor(saved.S.turn/4)}세 · ${saved.S.job} ${ranks[saved.S.rank]})</b><button class="primary" style="width:auto;padding:8px 16px" onclick="resumeSaved()">이어하기</button></div></div>`:"")+`<div class="card">${scene()}<b>1. 성별을 고르세요</b>
@@ -1478,10 +1637,17 @@ function start(reroll){clearInterval(timer);
  <div class="stats" style="margin:12px 0">${Object.keys(a).map(k=>`<div class="stat"><b>${a[k]}</b><span>${k}</span></div>`).join("")}</div>
  <p class="sub">집안배경은 숨은 수치입니다. 아무도 알려주지 않습니다. 승진 판정에도 조용히 섞입니다.</p>
  <div class="row"><button onclick="start(true)">다시 굴리기</button><span class="pill">극단 빌드 환영</span></div>
- <div class="row" style="margin-top:10px"><button class="minibtn" onclick="openDex()">🏆 엔딩 도감 (${dexCount()}/${ENDING_ORDER.length})</button><span class="pill">분기 행동 · 단서 반박 · 12가지 엔딩</span></div></div>
+ <div class="row" style="margin-top:10px"><button class="minibtn" onclick="openDex()">🏆 엔딩 도감 (${dexCount()}/${ENDING_ORDER.length})</button><span class="pill">집중 방침 · 단서 반박 · 12가지 엔딩</span></div></div>
  <div class="card"><b>3. 직무를 고르세요</b><p class="sub">이상과 현실, 성장 경로를 같이 보여드립니다. 비서실·경영전략 같은 목표 직무는 경력 조건이 따로 있습니다.</p><div class="grid">
  ${jobs.map((j,i)=>`<button onclick='createGame(${i})'><b>${j.name}</b><span>${j.ideal}<br><br>${j.real}<br><br>↗ ${j.path}</span></button>`).join("")}</div></div>`;drawPx();}
+function eventScreenHTML(ev){
+ return `<div class="card evcard"><div class="evhead">${eventArtHTML(ev)}<b class="evq">${ev.q}</b></div>${ev.card||""}
+ <div class="choices">${ev.c.map((c,i)=>`<button class="choice" onclick="choose(${i})"><b>${(c[0]&&String(c[0]).trim())?c[0]:"확인했습니다"}</b></button>`).join("")}</div>
+ <p class="sub evfoot">시간이 다 되면 현상 유지로 넘어갑니다.</p></div>
+ <div class="card logcard"><b class="logtitle">일상 로그</b><div class="log" id="logbox">${S.log.slice(-7).map(x=>"· "+x).join("<br>")}</div></div>`;
+}
 function next(){
+ closeDetail();
  const age=ageNow();
  if(S.assign&&S.turn>=S.assign.until){
   const a=S.assign;S.assign=null;S.affiliate=a.prevAffiliate;S.job=a.prevJob;S.lowTier=tierOf(S.affiliate)===3;S.mood="proud";
@@ -1492,20 +1658,15 @@ function next(){
   S.timeline.push(`${age}세 · ${a.label} 복귀 (${S.affiliate} ${S.job})`);
   S.log.push(S.notice);refreshRelations();
  }
- if(S.actionTurn!==S.turn){
-  clearInterval(timer);S.screen="action";
-  $("app").innerHTML=head()+(S.notice?`<div class="card notice"><b>${S.notice}</b></div>`:"")+actionScreenHTML();
-  drawPx();saveGame();return;
- }
+ // 상시 집중 방침: 이번 분기 몫을 한 번만 자동 적용 (이미 적용된 턴이면 건너뜀)
+ applyStanceForTurn();
+ syncChrome();
  if(S.rank>=10&&S.inRank>=8)return ending("chairman");
  if(age>=60)return ending(S.rank>=6?"execRetire":"retire");
  if(S.체력<=4&&S.hospitalCount>=4&&age>=55)return ending("health");
  if(S.체력<=18&&S.turn-S.lastHospitalTurn>=3){currentEvent=sanitizeEvent(hospitalEvent());elapsed=0;ambientShown=0;S.screen='event';
   const ev=currentEvent;
-  $("app").innerHTML=head()+(S.notice?`<div class="card notice"><b>${S.notice}</b></div>`:"")+`<div class="card"><div class="evhead">${eventArtHTML(ev)}<b style="font-size:17px;line-height:1.55">${ev.q}</b></div>
-  <div style="display:grid;gap:10px;margin-top:14px">${ev.c.map((c,i)=>`<button onclick="choose(${i})"><b>${(c[0]&&String(c[0]).trim())?c[0]:"확인했습니다"}</b></button>`).join("")}</div>
-  <p class="sub" style="font-size:13px;margin:12px 0 0">시간이 다 되면 아무 결정도 하지 않은 현상 유지로 넘어갑니다.</p></div>
-  <div class="card"><b>일상 로그</b><div class="log" id="logbox">${S.log.slice(-7).map(x=>"· "+x).join("<br>")}</div></div>`;drawPx();S.notice=null;
+  $("app").innerHTML=head()+(S.notice?`<div class="card notice"><b>${S.notice}</b></div>`:"")+eventScreenHTML(ev);drawPx();S.notice=null;
   clearInterval(timer);timer=setInterval(tick,250);saveGame();return;}
  const cyc=cycleQ[S.rank];
  if(S.assign&&S.assign.type==="study"){/* 유학 중에는 승진 심사가 연기된다 */}
@@ -1514,16 +1675,13 @@ function next(){
  currentEvent=sanitizeEvent(pickEvent());elapsed=0;ambientShown=0;rememberEvent(currentEvent);S.screen='event';
  const ev=currentEvent;
  if(ev.isRebuttal){startRebuttal(ev);return;}
- $("app").innerHTML=head()+(S.notice?`<div class="card notice"><b>${S.notice}</b></div>`:"")+`<div class="card"><div class="evhead">${eventArtHTML(ev)}<b style="font-size:17px;line-height:1.55">${ev.q}</b></div>${ev.card||""}
- <div style="display:grid;gap:10px;margin-top:14px">${ev.c.map((c,i)=>`<button onclick="choose(${i})"><b>${(c[0]&&String(c[0]).trim())?c[0]:"확인했습니다"}</b></button>`).join("")}</div>
- <p class="sub" style="font-size:13px;margin:12px 0 0">시간이 다 되면 아무 결정도 하지 않은 현상 유지로 넘어갑니다.</p></div>
- <div class="card"><b>일상 로그</b><div class="log" id="logbox">${S.log.slice(-7).map(x=>"· "+x).join("<br>")}</div></div>`;drawPx();S.notice=null;
+ $("app").innerHTML=head()+(S.notice?`<div class="card notice"><b>${S.notice}</b></div>`:"")+eventScreenHTML(ev);drawPx();S.notice=null;
  clearInterval(timer);timer=setInterval(tick,250);saveGame();}
 function tick(){if(speed===0)return;elapsed+=0.25*speed;
  const el=$("prog"),ck=$("clock");if(!el){clearInterval(timer);return}
  el.style.width=Math.min(100,elapsed/QUARTER_SEC*100)+"%";
  const remain=Math.max(0,Math.ceil(QUARTER_SEC-elapsed));
- ck.textContent=`이번 분기 남은 시간 ${Math.floor(remain/60)}:${String(remain%60).padStart(2,"0")} (${speed}배속)`;
+ ck.textContent=clockText(remain);
  const shouldShow=Math.floor(elapsed/10);
  while(ambientShown<shouldShow&&ambientShown<5){ambientShown++;
   const amb=ambientFor();const line=amb[Math.floor(Math.random()*amb.length)];S.log.push(line);
@@ -1576,7 +1734,7 @@ function promotion(early){clearInterval(timer);S.screen='promotion';
  $("app").innerHTML=head()+`<div class="card"><div class="pill">승진 발표일 · ${ranks[target]} 심사</div>${body}
  <p class="sub">판정 근거는 공개되지 않는다. 성과·평판·정치·매력·체력·운·상사 친밀도, 그리고 아무도 말해주지 않는 무언가가 섞였다는 소문만 있다.</p>${btn}</div>
  ${tipCard(t)}`;drawPx();}
-function ending(kind){clearInterval(timer);clearSave();S.screen='ending';S.ended=kind;
+function ending(kind){clearInterval(timer);clearSave();closeDetail();S.screen='ending';S.ended=kind;syncChrome();
  const meta=ENDINGS[kind]||{title:kind,line:""};
  S.mood=(kind==='chairman'||kind==='execRetire'||kind==='startup')?'cheer':(kind==='retire'||kind==='advisor'||kind==='leave'||kind==='scout'||kind==='fire'||kind==='unionLeader'||kind==='professor')?'proud':'sad';
  const age=ageNow();

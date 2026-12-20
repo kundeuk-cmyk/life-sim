@@ -183,6 +183,7 @@ body.playing .wrap>h1,body.playing .wrap>p.sub{display:none}
 <p class="sub">대기업에 입사해 한 달씩 살아갑니다. 선택이 쌓여 직급과 인생이 바뀝니다.</p>
 <div id="app"></div>
 </div>
+<script src="assets-embedded.js"></script>
 <script>const $=id=>document.getElementById(id);
 let S=null,timer=null,speed=1,elapsed=0,ambientShown=0,currentEvent=null;
 let draftGender='남성',draftStats=null; // 시작 화면 임시 상태 (성별/능력치)
@@ -1335,7 +1336,8 @@ function professorEvent(){
      ["겸임교수로 강의만 맡아 본다",{평판:6,체력:-3,자산:100},"주말 강의로 첫발을 뗐다.",null,null,{조직:-2}],
      ["지금은 회사 일에 집중한다",{성과:4,평판:2},"제안을 정중히 사양했다.",null]]};
 }
-function eventArt(ev){
+function eventArt(ev){const r=eventArtRaw(ev);return (window.__IMG&&window.__IMG[r])||r}
+function eventArtRaw(ev){
  if(!ev)return "";
  if(ev.art)return ev.art;
  const q=ev.q||"";
@@ -1354,7 +1356,8 @@ function eventArt(ev){
  if(/팀장|감사팀|면담/.test(q))return "assets/boss-teamlead.png";
  return "";
 }
-function heroArt(gender,age){
+function heroArt(gender,age){const r=heroArtRaw(gender,age);return (window.__IMG&&window.__IMG[r])||r}
+function heroArtRaw(gender,age){
  const base=gender==="여성"?"assets/hero-female":"assets/hero-male";
  if(age>=50)return base+"-50s.png";
  if(age>=40)return base+"-40s.png";

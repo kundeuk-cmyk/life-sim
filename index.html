@@ -1360,7 +1360,7 @@ function renderBattle(scroll){
  drawPx();if(scroll)scrollToQuestion();
 }
 function battleNav(d){const r=currentEvent.rebuttal;battleIdx=Math.max(0,Math.min(r.statements.length-1,battleIdx+d));renderBattle();saveGame();}
-function battleSelect(id){battleSel=(battleSel===id?null:id);renderBattle();}
+function battleSelect(id){battleSel=(battleSel===id?null:id);renderBattle();saveGame();}
 function battlePresent(){
  const ev=currentEvent,r=ev.rebuttal;
  if(!battleSel){flashToast("제시할 자료를 먼저 선택하세요.");return;}
@@ -1705,14 +1705,13 @@ const quarterlyMoney=monthlyMoney; // 구 이름 호환
 
 /* 성향 축: 원칙(+)/실리(-), 도전(+)/안정(-), 조직(+)/개인(-) */
 function inferTend(c){
- const label=c[0]||"",fx=c[1]||{};const t={원칙:0,도전:0,조직:0};
- const has=(arr)=>arr.some(w=>label.includes(w));
- if(has(["보고","사실대로","원칙","정확히","바로잡","투명","공정","솔직","정면","근거","검증","뜯어본","하나하나"]))t.원칙+=7;
- if(has(["덮는다","부풀","넘긴다","줄을 댄다","험담","탓으로","과소평가","재활용","슬쩍","유리하게","지렛대","눈치를 본다","빠져나갈","힘없는","라인의 사람"]))t.원칙-=7;
- if(has(["자원한다","전력","과감","밀어붙","밤새","밤을 새워","직접 나서","끝까지","도전","흡수한다","맡아서","강행"]))t.도전+=7;
- if(has(["미룬다","지켜본다","비켜선다","사양","넘긴다","빠진다","안 간다","포기","조용히","적당히","무난"]))t.도전-=5;
- if(has(["도와준다","다독인다","중재","공유한다","나눠","팀원","동료","후배","육성","챙긴다","함께","모은다"]))t.조직+=7;
- if(has(["내 일은 지켰다","거절한다","혼자","이직","개인","선물","여행","쉰다","꺼둔다","빠진다"]))t.조직-=5;
+ // 성향 추론은 화면 문구가 아니라 효과 구조(fx·관계 효과)로만 한다. 번역·문구 수정이 판정을 바꾸면 안 된다.
+ const fx=c[1]||{},px=c[3]||{};const t={원칙:0,도전:0,조직:0};
+ if((fx.평판||0)>=5&&(fx.성과||0)<=3)t.원칙+=7;
+ if((fx.성과||0)>=6&&(fx.평판||0)<=-4)t.원칙-=7;
+ if((px.peer||0)>=4)t.조직+=7;
+ if((px.peer||0)<=-4)t.조직-=5;
+ if((px.boss||0)>=4&&(px.peer||0)<=-3)t.원칙-=4;
  if((fx.성과||0)>=8&&(fx.체력||0)<=-7)t.도전+=4;
  if((fx.평판||0)>=7&&(fx.성과||0)<=2)t.조직+=4;
  if((fx.성과||0)>=5&&(fx.평판||0)<=-4)t.원칙-=4;
@@ -1833,14 +1832,14 @@ function hxIllnessEvent(){
  const partChoice=["통원 치료하며 업무 강도를 낮춘다 (완치는 아니다)",{체력:30,성과:-6,자산:-300},"통원 치료로 버틸 만해졌다. 다만 완치는 아니고, 다시 무리하면 번진다.",null,"hxill:part",{도전:-3}];
  const pushChoice=[(S.hxIllCount||0)>=1?"그래도 버틴다 (사망 위험을 감수한다)":"약으로 버티며 일한다 (재발·사망 위험)",{성과:8,체력:-8,평판:2},"성과는 지켰다. 몸은 청구서를 미뤄뒀을 뿐이다.",{boss:3},"hxill:push",{도전:8,조직:5}];
  const choices=(S.hxIllCount||0)>=1?[leaveChoice,pushChoice]:[leaveChoice,partChoice,pushChoice]; // 두 번째 큰 병은 통원 치료로 넘길 수 없다
- return{isHxIllness:true,hxAutoIdx:choices.length-1,q:`[큰 병] ${head}${second} 병원에서는 ${months}개월 건강상 휴직을 권한다. ${hxContextTail()} 버티는 쪽을 고르면 몇 달 안에 다시 쓰러질 수 있고, 반복되면 사망까지 갈 수 있다.`,c:choices};}
+ return{isHxIllness:true,q:`[큰 병] ${head}${second} 병원에서는 ${months}개월 건강상 휴직을 권한다. ${hxContextTail()} 버티는 쪽을 고르면 몇 달 안에 다시 쓰러질 수 있고, 반복되면 사망까지 갈 수 있다.`,c:choices};}
 function hxVerdictEvent(){
  hxEnsureState();
  const stage=S.hxVerdictStage||1;
- if(stage>=2)return{isHxVerdict:true,hxAutoIdx:0,q:`[완치 판정] 추가 휴직 뒤에도 완치 판정을 받지 못했다. 회사는 건강상 강제 퇴직을 통보했고, 의사는 무리한 복귀가 사망으로 이어질 수 있다고 했다. ${hxContextTail()}`,
+ if(stage>=2)return{isHxVerdict:true,q:`[완치 판정] 추가 휴직 뒤에도 완치 판정을 받지 못했다. 회사는 건강상 강제 퇴직을 통보했고, 의사는 무리한 복귀가 사망으로 이어질 수 있다고 했다. ${hxContextTail()}`,
   c:[["판정을 받아들이고 건강상 강제 퇴직한다",{체력:6,평판:2},"몸을 먼저 놓기로 했다. 커리어는 여기서 끝난다.",{peer:3},"hxverdict:accept",{도전:-5}],
      ["그래도 복귀를 강행한다 (사망 위험)",{성과:6,체력:-16,평판:-2},"자리로 돌아가겠다고 했다. 몸이 따라줄지는 아무도 보장하지 않는다.",{boss:2},"hxverdict:push",{도전:9}]]};
- return{isHxVerdict:true,hxAutoIdx:1,q:`[완치 판정] 휴직 기간이 끝났지만 완치 판정을 받지 못했다. 의사는 추가 휴직을, 회사는 건강상 강제 퇴직을 이야기한다. ${hxContextTail()} 무리해 복귀하면 사망 위험이 실제로 있다.`,
+ return{isHxVerdict:true,q:`[완치 판정] 휴직 기간이 끝났지만 완치 판정을 받지 못했다. 의사는 추가 휴직을, 회사는 건강상 강제 퇴직을 이야기한다. ${hxContextTail()} 무리해 복귀하면 사망 위험이 실제로 있다.`,
   c:[["휴직을 6개월 연장한다 (급여 50%)",{체력:35,성과:-6,자산:-400},"한 번 더 쉬기로 했다. 자리는 더 비겠지만 완치 기회는 남는다.",{peer:2},"hxverdict:extend",{도전:-5}],
      ["판정을 받아들이고 건강상 강제 퇴직한다",{체력:6,평판:2},"몸을 먼저 놓기로 했다. 커리어는 여기서 끝난다.",{peer:3},"hxverdict:accept",{도전:-5}],
      ["무리해 복귀를 강행한다 (사망 위험)",{성과:6,체력:-16,평판:-2},"자리로 돌아가겠다고 했다. 몸이 따라줄지는 아무도 보장하지 않는다.",{boss:2},"hxverdict:push",{도전:9}]]};}
@@ -3330,10 +3329,13 @@ function assignTeam(initial){
  const boss=shuffled[0]||S.characters[0];boss.rankOff=Math.max(1,boss.rankOff);
  const members=shuffled.slice(1,7);
  while(members.length<6){const c=S.characters[Math.floor(Math.random()*100)];if(c!==boss&&!members.includes(c))members.push(c);}
- S.bossId=boss.id;S.teamMembers=members.map(c=>c.id);
+ S.bossId=boss.id;S.teamMembers=members.map(c=>c.id);markProjectDepartures();
  markMet(boss);if(boss.bond<8)boss.bond=8;members.forEach(c=>{if(c.bond<3)c.bond=3;});
  S.people.boss=Math.round(boss.affinity);
 }
+function markProjectDepartures(){
+ if(!S||!S.project||!Array.isArray(S.project.participants))return;
+ S.project.participants.forEach(x=>{if(x.left==null&&!(S.teamMembers||[]).includes(x.id))x.left=S.turn;});}
 function ensurePoolOnly(){if(!Array.isArray(S.characters)||S.characters.length<100)S.characters=Array.from({length:100},(_,i)=>makeCharacter(i));if(!S.bondStats)S.bondStats={help:0,burden:0,interactions:0};}
 function teamTrait(){return TEAM_TRAITS.find(t=>t.id===(S.team&&S.team.trait))||TEAM_TRAITS[0]}
 function orgEvent(){
@@ -3373,7 +3375,7 @@ function assignTeamMembersOnly(){
  const prev=(S.teamMembers||[]).map(charById).filter(Boolean).sort((a,b)=>b.bond-a.bond).slice(0,2); // 인연 깊은 2명은 조직이 바뀌어도 이어진다
  const members=[...prev,...shuffled.slice(1,7).filter(c=>!prev.includes(c))].slice(0,6);
  while(members.length<6){const c=S.characters[Math.floor(Math.random()*100)];if(c!==boss&&!members.includes(c))members.push(c);}
- S.bossId=boss.id;S.teamMembers=members.map(c=>c.id);
+ S.bossId=boss.id;S.teamMembers=members.map(c=>c.id);markProjectDepartures();
  markMet(boss);if(boss.bond<8)boss.bond=8;members.forEach(c=>{if(c.bond<3)c.bond=3;});
  S.people.boss=Math.round(boss.affinity);
 }
@@ -3440,11 +3442,23 @@ function projectStartEvent(){
   c:[[ "핵심 역할을 맡아 참여한다",{성과:5,체력:-6,평판:3},`${name}에 핵심으로 들어갔다. 마감까지 ${months}개월, 카운트다운이 시작됐다.`,{boss:4},`projectStart:${name}:${months}:core`,{도전:7}],
      ["지원 역할로 참여해 부담을 조절한다",{성과:3,평판:4,체력:-3},`${name}에 지원으로 참여했다. 마감은 ${months}개월 뒤다.`,{peer:4},`projectStart:${name}:${months}:support`,{조직:5}],
      ["지금 업무를 지키며 참여하지 않는다",{성과:4,체력:3,평판:-3},"프로젝트는 다른 사람 손에 갔다. 기회는 지나갔지만 몸은 지켰다.",{boss:-3},null,{도전:-5}]]};}
+function projectParticipants(pr){return ((pr&&pr.participants)||[]).map(x=>({...x,char:charById(x.id)})).filter(x=>x.char);}
+function projectBizResult(pr){
+ // 사업 손익은 개인 성과와 별도 축이다. 수율 0%면 양품당 원가를 계산하지 않고 납품 실패로 처리한다.
+ const b=(pr&&pr.biz)||null;if(!b)return null;
+ const good=Math.round(b.qty*b.yieldRate);
+ if(good<=0)return{...b,good:0,unitCost:null,revenue:0,profit:-b.totalCost,failed:true};
+ const revenue=Math.round(good*b.unitPrice/10000); // 만원 단위
+ return{...b,good,unitCost:Math.round(b.totalCost*10000/good),revenue,profit:revenue-b.totalCost,failed:false};}
 function projectEndEvent(){
  const pr=S.project;if(!pr)return null;
- const teamBond=(S.teamMembers||[]).map(charById).filter(Boolean).reduce((a,c)=>a+c.bond,0)/Math.max(1,(S.teamMembers||[]).length);
+ const parts=projectParticipants(pr);
+ const teamBond=parts.length?parts.reduce((a,x)=>a+x.char.bond,0)/parts.length:0;
  const elapsedM=typeof pr.start==="number"?Math.max(pr.total,S.turn-pr.start):pr.total;
- return{q:`[프로젝트 마감] ${pr.name} 마감 판정이 왔다. ${pr.total}개월 계획으로 시작해 실제로는 ${elapsedM}개월이 흘렀고, ${teamBond>=18?"함께한 사람들과의 인연이 제법 쌓였다.":teamBond>=8?"팀과의 호흡은 무난했다.":"팀과의 호흡은 끝까지 아쉬웠다."} 마지막 보고에서 공과 책임을 어떻게 나눌지가 남았다.`,
+ const biz=projectBizResult(pr);
+ const bizText=biz?(biz.failed?` 사업 쪽은 수율 0%로 납품 자체가 실패했고, 투입 비용 ${fmtMoney(biz.totalCost)}이 그대로 손실로 남았다.`:` 사업 쪽은 수율 ${Math.round(biz.yieldRate*100)}%로 양품 ${biz.good.toLocaleString()}개, 양품당 원가 약 ${biz.unitCost.toLocaleString()}원, ${biz.profit>=0?"흑자":"적자"} ${fmtMoney(Math.abs(biz.profit))}으로 마감됐다. 개인 평가와 사업 손익은 별도로 기록된다.`):"";
+ const partText=parts.length?` 시작 당시 참여자 ${parts.length}명${parts.some(x=>x.left!=null)?" 중 일부는 중간에 팀을 떠났지만 공 귀속은 시작 명단 기준으로 남는다":""}이 이 결과를 기억한다.`:" 참여자 명단이 비어 있어 공을 나눌 사람이 없다.";
+ return{q:`[프로젝트 마감] ${pr.name} 마감 판정이 왔다. ${pr.total}개월 계획으로 시작해 실제로는 ${elapsedM}개월이 흘렀고, ${teamBond>=18?"함께한 사람들과의 인연이 제법 쌓였다.":teamBond>=8?"팀과의 호흡은 무난했다.":"팀과의 호흡은 끝까지 아쉬웠다."}${bizText}${partText} 마지막 보고에서 공과 책임을 어떻게 나눌지가 남았다.`,
   c:[[ "함께한 사람들 공을 먼저 밝히고 결과를 보고한다",{평판:8,성과:5,체력:-4},"프로젝트 결과가 연표에 남았다. 함께한 사람들이 당신을 기억한다.",{peer:7,boss:3},"projectEnd:share",{조직:8}],
      ["숫자 중심으로 내 성과를 분명히 한다",{성과:9,평판:1,체력:-4},"성과는 인정받았다. 팀원 표정은 조금 굳었다.",{boss:5,peer:-3},"projectEnd:self",{도전:6}],
      ["부족한 부분을 먼저 인정하고 다음 과제를 제시한다",{평판:6,성과:4,체력:-5},"솔직한 보고가 신뢰를 샀다. 다음 프로젝트의 문이 열렸다.",{boss:4},"projectEnd:honest",{원칙:7}]]};}
@@ -3559,7 +3573,7 @@ function ongoingHTML(){
  else if(S.체력<35)items.push("체력 저하 · 건강 신호 주의 — 쉬는 선택·건강 관리로 회복할 수 있다");
  if(S.hxRelapseTurn>S.turn)items.push("재발 위험 · 관리하면 피할 수 있다");
  else if(hxStage===0&&S.hxRecoverUntil>S.turn)items.push("건강 회복 중");
- if(S.project)items.push(`프로젝트 마감 ${Math.max(0,S.project.left)}개월`);
+ if(S.project)items.push(`프로젝트 마감 ${Math.max(0,projectLeft())}개월`);
  if(S.skipPlan)items.push(S.skipPlan.type==="study"?"유학 출발 대기":"주재원 출발 대기");
  const mp=myPeople();if(mp.length)items.push(`내 사람 ${mp.length}명`);
  return `<div class="hud-ongoing">${items.map(x=>`<span class="pill">${x}</span>`).join("")}</div>`;
@@ -3732,7 +3746,7 @@ function pickEvent(){
    }
   }
  }
- if(S.egmUnionCampaign&&(place==="home"||place==="low")){S.egmUnionCampaign=false;return egmUnionElectionEvent();} // 출마 선언 다음 선택은 선거일이다. 경고 없이 엔딩으로 직행하지 않는다
+ if(S.egmUnionCampaign&&(place==="home"||place==="low")){return egmUnionElectionEvent();} // 플래그는 선거 선택을 실제로 행사할 때만 지운다. 화면 생성·재개로 결정권을 잃지 않게 // 출마 선언 다음 선택은 선거일이다. 경고 없이 엔딩으로 직행하지 않는다
  /* 새 엔딩으로 이어지는 기회 이벤트 */
  if(place==="home"||place==="low"){
   if(S.prep>=50&&S.rank>=4&&S.성과>=55&&ageNow()<=56&&!S.used.scoutOffer)return scoutEvent();
@@ -3741,6 +3755,7 @@ function pickEvent(){
   if(S.union&&S.rank>=1&&S.rank<=5&&t>=60&&!S.used.unionOffer&&S.people.peer>=50)return unionLeaderEvent(); // 임원 이상은 노조위원장 후보가 아니다
   if(((S.study&&S.rank>=3)||(ageNow()>=48&&S.평판>=68))&&S.prep>=35&&!S.used.profOffer)return professorEvent();
  }
+ if((place==="home"||place==="low")&&projectOverdue())return projectEndEvent(); // 마감은 가입·연애 등 일반 사건보다 먼저다. 기한이 지난 프로젝트를 뒤로 미루지 않는다
  if(S.union===null&&t>=15&&(S.used.unionAsk===undefined||t-S.used.unionAsk>=48)){S.used.unionAsk=t;return specials.unionJoin}
  if((place==="home"||place==="low")&&!S.married&&S.rank>=1&&S.rank<=6&&ageNow()<45&&t-(S.romanceTurn||0)>=12&&t>=(S.used.marryAsk||0)){ // 45세 이후 결혼 제안 없음
   const dating=S.colleagues.find(c=>c.romance==="dating");
@@ -3748,7 +3763,7 @@ function pickEvent(){
   if(S.externalDating&&S.externalDating.affinity>=65){S.used.marryAsk=t+36;return marriageEvent()}}
  if(S.married&&!S.noKids&&(S.kids||0)<3&&S.childDue!=null&&t>=S.childDue&&S.rank<=8){S.childDue=null;S.childPlanned=false;return childEvent()}
  // 마감·조직 변경은 기한이 있는 사건이라 슬롯 교대보다 먼저 낸다. 뒤로 밀리면 기간 표기가 거짓이 된다.
- if((place==="home"||place==="low")&&S.project&&(S.project.left<=0||(typeof S.project.start==="number"&&t>=S.project.start+S.project.total)))return projectEndEvent();
+ if((place==="home"||place==="low")&&projectOverdue())return projectEndEvent();
  if((place==="home"||place==="low")&&!S.skipPlan&&ageNow()<57&&S.nextOrgTurn&&t>=S.nextOrgTurn&&S.rank<8)return orgEvent();
  // 선택 슬롯 교대: 한 번은 직무·일반 질문, 한 번은 인생·인물·조직 이벤트. 특수 이벤트가 판을 독점하지 않게 한다.
  if((place==="home"||place==="low")&&t>=6&&(S.choiceCount||0)%2===0)return mainPoolEvent();
@@ -3822,23 +3837,25 @@ function isOutcomeScored(ev,c){
 }
 // 선택지별 요구 역량 + 과거 경험 + 운 -> 완성도 점수(45~100)와 4단계 등급
 function evalChoiceOutcome(ev,c){
- const fx=c[1]||{},label=String(c[0]||"");
+ // 판정 가중치는 선택지 문구가 아니라 효과 구조(fx·관계 효과·태그)로만 정한다.
+ // 같은 선택지를 영어로 번역하거나 문구를 고쳐도 점수·등급·배율이 같아야 한다.
+ const fx=c[1]||{},px=c[3]||{};
  const w={성과:0.30,평판:0.22,매력:0.10,정치:0.10,체력:0.12};
- if(/밤새|밤을 새워|전력|끝까지|강행|무리|뛰어|버틴|현장/.test(label))w.체력+=0.15;
- if(/발표|보고|자료|숫자|데이터|검증|전략|분석|협상|계약|설득|제안|기획|연구|과제|특허|생산|공정|기술|검토|확인|정리/.test(label))w.성과+=0.20;
- if(/팀원|동료|후배|상사|조율|중재|관계|신뢰|인맥|협력|돕|도와|챙|위임|코칭|소통|설명|축하|술|모임|회식|선배/.test(label)){w.평판+=0.20;w.정치+=0.08;}
- if(/웃긴|유머|매력|분위기|센스|인상|친화|호감|재치|유쾌|해명/.test(label))w.매력+=0.20;
+ if((fx.체력||0)<=-8)w.체력+=0.15;
+ if((fx.성과||0)>0)w.성과+=0.20;
+ if((px.peer||0)>0||(px.boss||0)>0){w.평판+=0.20;w.정치+=0.08;}
+ if((fx.매력||0)>0)w.매력+=0.20;
  if((fx.성과||0)>0)w.성과+=0.10;
  if((fx.평판||0)>0)w.평판+=0.10;
  if((fx.매력||0)>0)w.매력+=0.10;
  if((fx.체력||0)<-6)w.체력+=0.08;
- if((fx.자산||0)<0&&/접대|술|회식|모임/.test(label))w.매력+=0.05;
+ if((fx.자산||0)<0&&(fx.매력||0)>0)w.매력+=0.05;
  const keys=Object.keys(w),sum=keys.reduce((a,k)=>a+w[k],0);
  let statPart=0;keys.forEach(k=>statPart+=(w[k]/sum)*(S[k]===undefined?0:S[k]));
  let exp=0;
  if(S.overseas)exp+=2;if(S.study)exp+=2;if(S.secretary||S.secFastTrack)exp+=3;
  if(S.rank>=6)exp+=3;else if(S.rank>=4)exp+=1.5;
- if(S.married&&/가정|육아|배우자/.test(label))exp+=3;
+ if(S.married&&((fx.가정안정도||0)>0||tagOfChoice(c)==="child"))exp+=3;
  exp=Math.min(10,exp);
  const luck=((S.운===undefined?62:S.운)-62)*0.16+(Math.random()*14-7); // 운은 모든 선택의 완성도에 곱해진다
  const score=Math.round(Math.max(45,Math.min(100,30+statPart*0.62+exp+luck))); // 고역량이어도 매번 90점대가 되지 않게: 대박은 드물어야 대박이다
@@ -3869,9 +3886,21 @@ function tradeoffFx(c,tagName){
  if(!Object.keys(cost).length&&!Object.values(fx).some(v=>v<0))cost.성과=-2; // 아무 대가 없던 선택의 기회비용
  return Object.keys(cost).length?cost:null;
 }
-function choose(i,auto){const _before=snapStats();clearInterval(timer);closeDetail();S.lastResultHTML="";S.choiceBoost=3.2;S.choiceCount=(S.choiceCount||0)+1;const ev=currentEvent;
+function directChoiceRequired(ev){
+ // 되돌릴 수 없는 결정은 무응답으로 확정하지 않는다: 건강 판정·큰 병, 출국, 희망퇴직, 마지막 배치,
+ // 엔딩으로 가는 선택지(창업·노조 선거 포함)가 있는 사건은 시간이 끝나면 멈추고 직접 확인받는다.
+ if(!ev)return false;
+ if(ev.isHxVerdict||ev.isHxIllness||ev.isDeparture||ev.isFinal||ev.isHope)return true;
+ return (ev.c||[]).some(c=>["ending","startupTry","unionTry"].includes(tagOfChoice(c)));}
+function choose(i,auto){const ev=currentEvent;
+ if(auto&&directChoiceRequired(ev)){
+  speed=0;elapsed=MONTH_SEC;S.awaitingDirectChoice=true;
+  clearInterval(timer);
+  const notice=`<div class="card notice"><b>시간이 멈췄다.</b> 이 결정은 되돌릴 수 없어 무응답으로 확정하지 않는다. 직접 골라야 다음으로 넘어간다.</div>`;
+  $("app").innerHTML=head()+notice+eventScreenHTML(ev);drawPx();scrollToQuestion();saveGame();return;}
+ const _before=snapStats();clearInterval(timer);closeDetail();S.lastResultHTML="";S.choiceBoost=3.2;S.choiceCount=(S.choiceCount||0)+1;S.awaitingDirectChoice=false;
  // 시간 초과는 마지막 선택지가 아니라 진짜 현상 유지다. 결혼 거절·전직 수락 같은 결정이 자동으로 일어나면 안 된다.
- const c=auto?((ev.isHxIllness||ev.isHxVerdict)?ev.c[ev.hxAutoIdx||0]:ev.isHope?ev.c[1]:(ev.isFinal||ev.isDeparture||ev.isSettlement)?ev.c[0]:ev.isHospital?ev.c[1]:["현상 유지",{체력:0,성과:-1,평판:-1},"특별한 결정 없이 한 달이 흘러갔다. 기회는 지나갔지만, 원치 않는 결정도 없었다.",null]):(ev.c[i]||ev.c[ev.c.length-1]); // 희망퇴직 무응답은 거절로 처리된다. 큰 병 무응답은 치료를 미루는 것이라 버티기로 처리된다
+ const c=auto?(ev.isSettlement?ev.c[0]:["현상 유지",{체력:0,성과:-1,평판:-1},"특별한 결정 없이 한 달이 흘러갔다. 기회는 지나갔지만, 원치 않는 결정도 없었다.",null]):(ev.c[i]||ev.c[ev.c.length-1]);
  if(auto&&ev.isChild)S.childDue=S.turn+9; // 결정 안 하면 9개월 뒤 다시 묻는다
  if(auto&&ev===specials.secretary)S.used.secAsk=S.turn+24;
  let oc=null,resText=c[2],fxUse=c[1],pxUse=c[3],trumpRes=null;
@@ -3892,7 +3921,7 @@ function choose(i,auto){const _before=snapStats();clearInterval(timer);closeDeta
  if(!auto){const _cost=tradeoffFx(c,tagName);if(_cost)apply(_cost);}
  if(S.assign&&S.assign.type==="secretary"&&!auto){
   const fx0=fxUse||{};
-  if((fx0.평판||0)<=-5||/모른 척|힌트만|중요한 것만|넘긴다/.test(c[0]||"")){S.secMistakes=(S.secMistakes||0)+1;
+  if((fx0.평판||0)<=-5){S.secMistakes=(S.secMistakes||0)+1;
    S.log.push(`비서실 실수 기록 ${S.secMistakes}회. 한 번만 더 틀리면 강제 전보 이야기까지 나온다.`);}}
  let tendNote="";
  if(!auto){const td=c[5]||inferTend(c);
@@ -3935,7 +3964,7 @@ function choose(i,auto){const _before=snapStats();clearInterval(timer);closeDeta
  if(tagName==="startupTry"){const sc=(S.prep||0)*0.7+S.운*0.2+Math.min(10,S.자산/5000)+S.성과*0.1+Math.random()*10;if(sc>=72){S.log.push(c[2]);return ending("startup");}S.자산=Math.round(S.자산*0.7);apply({체력:-8,평판:-2});S.mood="sad";extra=" 그러나 사업은 1년을 버티지 못했다. 투자금 대부분을 잃고 다시 회사로 돌아왔다. (준비도·자산·시기가 함께 맞아야 한다)";}
  if(tagName==="unionCampaign"){S.egmUnionCampaign=true;S.mood="proud";extra=" 선거일, 끝까지 치를지 사퇴할지 마지막으로 정하게 된다. 당선되면 전임 노조위원장으로 승진 트랙을 떠난다.";if(S.yearEvents)S.yearEvents.push("노조위원장 출마 선언");}
  if(tagName==="unionWithdraw"){S.egmUnionCampaign=false;}
- if(tagName==="unionTry"){const sc=(S.people.peer+S.평판)/2+Math.random()*18+(S.battleWins||0)*2;if(S.union&&sc>=58){S.log.push(c[2]);return ending("unionLeader");}apply({평판:-3,성과:-2});S.mood="sad";extra=" 하지만 선거는 아깝게 졌다. 집행부 간부로 남아 다음을 기약한다.";}
+ if(tagName==="unionTry"){S.egmUnionCampaign=false;const sc=(S.people.peer+S.평판)/2+Math.random()*18+(S.battleWins||0)*2;if(S.union&&sc>=58){S.log.push(c[2]);return ending("unionLeader");}apply({평판:-3,성과:-2});S.mood="sad";extra=" 하지만 선거는 아깝게 졌다. 집행부 간부로 남아 다음을 기약한다.";}
  if(tagName==="rebuttal"){if(tagArg==="win"){S.battleWins=(S.battleWins||0)+1;S.mood="cheer";extra=" 자료가 통했다. 임원과 동료들이 내 자료를 다시 펼쳐 본다. 승진 심사에도 확실히 기억에 남는다.";}else{S.mood="sad";}}
  if(tagName==="child"){S.kids=Math.min(3,(S.kids||0)+1);S.child=true;S.childDue=null;S.mood="love";S.timeline.push(`${ageNow()}세 · ${S.kids}번째 아이 출산`);if(S.yearEvents)S.yearEvents.push(`${S.kids}번째 아이 출산`)}
  if(tagName==="childPlan"){S.childDue=S.turn+9;S.childPlanned=true;S.childPlanDue=null;S.mood="love";} // 계획과 출산은 같은 달이 아니다
@@ -3983,11 +4012,18 @@ function choose(i,auto){const _before=snapStats();clearInterval(timer);closeDeta
   S.timeline.push(`${ageNow()}세 · ${josa(tagArg,"과/와")} 사외 결혼`);if(S.yearEvents)S.yearEvents.push("결혼")}
  if(tagName==="bond"){const [cid,delta,kind]=tagArg.split(":");bondChange(charById(cid),+delta,c[0],kind);}
  if(tagName==="org"){const [mode,hopeName,hopeTrait]=tagArg.split(":");doOrgMove(mode,hopeName,hopeTrait);extra=" "+(S.notice||"");S.notice=null;}
- if(tagName==="projectStart"){const [pname,pmonths,prole]=tagArg.split(":");S.project={name:pname,left:+pmonths,total:+pmonths,role:prole,start:S.turn};S.timeline.push(`${ageNow()}세 · 프로젝트 시작 (${pname})`);}
+ if(tagName==="projectStart"){const [pname,pmonths,prole]=tagArg.split(":");const total=+pmonths;
+   // 마감은 절대 월 하나로만 관리한다(deadlineTurn). 참여자는 시작 명단을 고정하고, 사업 손익 축을 따로 둔다.
+   S.project={name:pname,total,role:prole,start:S.turn,deadlineTurn:S.turn+total,
+    participants:(S.teamMembers||[]).map(id=>({id,joined:S.turn,left:null})),
+    biz:{qty:1000000,unitPrice:12000,totalCost:1000000,yieldRate:0.68+((S.turn*37+pname.length*11)%28)/100}};
+   S.timeline.push(`${ageNow()}세 · 프로젝트 시작 (${pname})`);}
  if(tagName==="projectEnd"){const pr=S.project;S.project=null;
-   const teamBond=(S.teamMembers||[]).map(charById).filter(Boolean).reduce((a,c)=>a+c.bond,0)/Math.max(1,(S.teamMembers||[]).length);
-   if(tagArg==="share"){(S.teamMembers||[]).map(charById).filter(Boolean).sort((a,b)=>b.bond-a.bond).slice(0,2).forEach(c=>bondChange(c,5,"프로젝트 공을 나눴다","help",false));S.bondStats.help++;}
-   if(tagArg==="self"){(S.teamMembers||[]).map(charById).filter(Boolean).sort((a,b)=>b.bond-a.bond).slice(0,2).forEach(c=>bondChange(c,-4,"프로젝트 공을 독차지했다","burden",false));S.bondStats.burden++;}
+   const parts=projectParticipants(pr); // 공 귀속은 마감 당시 팀이 아니라 시작 명단 기준. 중간 이탈자도 기억한다
+   const teamBond=parts.length?parts.reduce((a,x)=>a+x.char.bond,0)/parts.length:0;
+   const biz=projectBizResult(pr);if(biz)S.lastProjectBiz={name:pr?pr.name:"",profit:biz.profit,failed:biz.failed,turn:S.turn};
+   if(tagArg==="share"){parts.map(x=>x.char).sort((a,b)=>b.bond-a.bond).slice(0,2).forEach(c=>bondChange(c,5,"프로젝트 공을 나눴다","help",false));S.bondStats.help++;}
+   if(tagArg==="self"){parts.map(x=>x.char).sort((a,b)=>b.bond-a.bond).slice(0,2).forEach(c=>bondChange(c,-4,"프로젝트 공을 독차지했다","burden",false));S.bondStats.burden++;}
    if(teamBond>=15)apply({성과:7,평판:5},0.7);
    S.timeline.push(`${ageNow()}세 · 프로젝트 마감 (${pr?pr.name:"프로젝트"})`);
    if(S.yearEvents)S.yearEvents.push(`프로젝트 마감: ${pr?pr.name:""}`);}
@@ -4043,7 +4079,7 @@ function choose(i,auto){const _before=snapStats();clearInterval(timer);closeDeta
   } // 건강 echo 이벤트는 없앴다. 과로 선택은 hxNoteChoice의 경고 누적으로만 돌아온다
  if(!auto)hxNoteChoice(c,fxUse,tagName);
  hxMonthlyTick("normal");
- if(S.project&&tagName!=="projectStart"&&tagName!=="projectEnd")S.project.left--;
+ 
  {const tt=teamTrait();if(tt&&!S.assign)apply({성과:tt.성과||0,평판:tt.평판||0,체력:tt.체력||0},0.35);}
  if(S.turn%6===5)(S.teamMembers||[]).map(charById).filter(Boolean).forEach(c=>{if(c.bond<20)c.bond+=1;});
  const money=monthlyMoney();
@@ -4116,10 +4152,27 @@ function nextTip(){ // 성별 관련 팁을 번갈아 우선 노출하되, 맥�
  const t=list[Math.floor(S.tipIdx/2)%list.length];S.tipIdx++;return t}
 function tipCard(t){return `<div class="card tip"><div class="pill">실제 통계 팁</div><p style="font-size:18px;line-height:1.6"><b>${t.t}</b></p><small>${t.s}</small></div>`}
 const SAVE_KEY="corp_life_sim_v2_monthly";
-function saveGame(){try{if(S&&!S.ended)localStorage.setItem(SAVE_KEY,JSON.stringify({S,speed,elapsed,currentEvent}))}catch(e){}}
+function projectDeadlineTurn(){const pr=S&&S.project;if(!pr)return null;
+ if(typeof pr.deadlineTurn!=="number")pr.deadlineTurn=(typeof pr.start==="number"&&typeof pr.total==="number")?pr.start+pr.total:S.turn+(typeof pr.left==="number"?pr.left:0); // 구버전 저장 마이그레이션
+ return pr.deadlineTurn;}
+function projectLeft(){const d=projectDeadlineTurn();return d==null?0:d-S.turn;}
+function projectOverdue(){return !!(S&&S.project&&S.turn>=projectDeadlineTurn());}
+function saveGame(){try{if(S&&!S.ended)localStorage.setItem(SAVE_KEY,JSON.stringify({S,speed,elapsed,ambientShown,battleIdx,battleSel,currentEvent}))}catch(e){}}
 function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);return raw?JSON.parse(raw):null}catch(e){return null}}
 function clearSave(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}}
-function resumeSaved(){const d=loadGame();if(!d||!d.S)return;S=d.S;speed=d.speed||1;elapsed=0;currentEvent=d.currentEvent||null;migrateState();if(d.S.screen==="battle"&&currentEvent&&currentEvent.isRebuttal){startRebuttal(currentEvent);return}next()}
+function resumeSaved(){const d=loadGame();if(!d||!d.S)return;S=d.S;
+ // 화면 복원과 다음 달 진행을 분리한다: 사건·속도(멈춤 포함)·경과 시간을 저장된 그대로 되돌리고,
+ // 같은 사건을 다시 추첨하거나 월 정산을 중복 실행하지 않는다.
+ speed=(d.speed===0?0:(d.speed||1));elapsed=Math.max(0,Math.min(MONTH_SEC,typeof d.elapsed==="number"?d.elapsed:0));
+ ambientShown=typeof d.ambientShown==="number"?d.ambientShown:0;
+ battleIdx=typeof d.battleIdx==="number"?d.battleIdx:0;battleSel=d.battleSel||null;
+ currentEvent=d.currentEvent||null;migrateState();syncChrome();
+ if(S.screen==="battle"&&currentEvent&&currentEvent.isRebuttal){clearInterval(timer);renderBattle(true);saveGame();return}
+ if(S.screen==="event"&&currentEvent&&Array.isArray(currentEvent.c)&&currentEvent.c.length){
+  const notice=S.awaitingDirectChoice?`<div class="card notice"><b>시간이 멈춰 있다.</b> 이 결정은 되돌릴 수 없어 무응답으로 확정하지 않는다. 직접 골라야 다음으로 넘어간다.</div>`:"";
+  $("app").innerHTML=head()+notice+eventScreenHTML(currentEvent);drawPx();scrollToQuestion();
+  clearInterval(timer);timer=setInterval(tick,250);saveGame();return}
+ next()}
 function avatarSrc(){
  const isChair=!!(S&&S.rank>=10);
  const gender=S?S.gender:draftGender;
@@ -4232,14 +4285,14 @@ function head(){
   <div class="hud-life"><span class="stance-cap">생활<br>지출</span>${LIFE_ACTIONS.map(a=>{const c=lifeCost(a.id),lack=S.자산<c||c<=0,cool=S.turn-(S.lifeLastTurn===undefined?-99:S.lifeLastTurn)<3;return `<button class="stance-btn" ${lack||cool?"disabled":""} onclick="doLife('${a.id}')">${a.icon}${lifeLabel(a.id)}<small style="display:block;font-size:10px;opacity:.65">${c>0?fmtShortAsset(c):""}</small></button>`}).join("")}</div>
  </div>`;
 }
-function setSpeed(s){speed=s;document.querySelectorAll(".speed button").forEach((b,i)=>b.classList.toggle("on",i===0?s===0:s>0));const ck=$("clock");if(ck){const remain=Math.max(0,Math.ceil(MONTH_SEC-elapsed));ck.textContent=clockText(remain)}}
+function setSpeed(s){speed=s;document.querySelectorAll(".speed button").forEach((b,i)=>b.classList.toggle("on",i===0?s===0:s>0));const ck=$("clock");if(ck){const remain=Math.max(0,Math.ceil(MONTH_SEC-elapsed));ck.textContent=clockText(remain)}saveGame();}
 function start(reroll){clearInterval(timer);document.body.classList.remove("playing");
  if(reroll||!draftStats)draftStats={업무:roll(),정치:roll(),매력:roll(),체력:roll(),운:roll()};
  const a=draftStats,saved=loadGame();
  $("app").innerHTML=(saved&&saved.S?`<div class="card notice"><div class="row"><b>진행 중이던 커리어가 있습니다 (${saved.S.startAge+Math.floor(saved.S.turn/12)}세 · ${saved.S.job} ${ranks[saved.S.rank]})</b><button class="primary" style="width:auto;padding:8px 16px" onclick="resumeSaved()">이어하기</button></div></div>`:"")+`<div class="card"><b>성별</b>
  <div class="gender-row">
- <button class="gendercard ${draftGender==="남성"?"on":""}" onclick="draftGender='남성';start(false)"><img src="${assetURL('assets/hero-male.png')}" alt="남성 주인공 일러스트"><b>남성</b><span>28세 입사 · 군 복무 후</span></button>
- <button class="gendercard ${draftGender==="여성"?"on":""}" onclick="draftGender='여성';start(false)"><img src="${assetURL('assets/hero-female.png')}" alt="여성 주인공 일러스트"><b>여성</b><span>26세 입사</span></button>
+ <button class="gendercard ${draftGender==="남성"?"on":""}" onclick="draftGender='남성';start(false)"><img src=assetURL("assets/hero-male.png") alt="남성 주인공 일러스트"><b>남성</b><span>28세 입사 · 군 복무 후</span></button>
+ <button class="gendercard ${draftGender==="여성"?"on":""}" onclick="draftGender='여성';start(false)"><img src=assetURL("assets/hero-female.png") alt="여성 주인공 일러스트"><b>여성</b><span>26세 입사</span></button>
  </div>
  <b>능력치</b>
  <div class="stats" style="margin:12px 0">${Object.keys(a).map(k=>`<div class="stat"><b>${a[k]}</b><span>${k}</span></div>`).join("")}</div>
@@ -4345,7 +4398,7 @@ function isBoundaryMonth(){
  if(S.skipPlan&&S.turn>=S.skipPlan.dueTurn)return true;
  if(S.skipDone)return true;
  const place=placeOf();
- if((place==="home"||place==="low")&&S.project&&(S.project.left<=0||(typeof S.project.start==="number"&&S.turn>=S.project.start+S.project.total)))return true;
+ if((place==="home"||place==="low")&&projectOverdue())return true;
  if((place==="home"||place==="low")&&!S.skipPlan&&ageNow()<57&&S.nextOrgTurn&&S.turn>=S.nextOrgTurn&&S.rank<8)return true;
  if(S.echo&&S.turn>=S.echo.turn)return true;
  if(S.married&&!S.noKids&&(S.kids||0)<3&&S.childDue!=null&&S.turn>=S.childDue)return true;
@@ -4371,7 +4424,7 @@ function quietMonth(){
  if(S.turn<S.careUntil)decline*=0.45;
  S.체력=Math.max(4,S.체력-decline);
  if(S.married)S.가정안정도=Math.max(0,Math.min(100,S.가정안정도+(55-S.가정안정도)*0.007));
- if(S.project)S.project.left--;
+ 
  const tt=teamTrait();if(tt&&!S.assign)apply({성과:tt.성과||0,평판:tt.평판||0,체력:tt.체력||0},0.35);
  monthlyMoney();
  if(S.assign&&S.team)S.team.awayMonths=(S.team.awayMonths||0)+1;
@@ -4379,10 +4432,13 @@ function quietMonth(){
  if(S.sickQ>0){S.sickQ--;S.체력=Math.min(100,S.체력+2.5);S.성과=Math.max(0,S.성과-0.7);}
  hxMonthlyTick("quiet");
 }
+function gapForTurn(turn,rank){
+ // 의도: 입사 첫 6개월은 매달 선택, 6~17개월은 최대 2달 압축, 이후 최대 5달(임원급 4달) 압축.
+ // 경계(연말·심사·마감 등)에서는 압축을 멈추므로 연말 정산과 겹치지 않는다.
+ return turn<6?0:turn<18?2:(rank>=8?4:5);}
 function advance(){
  if(!S||S.ended)return;
- // 첫해는 매달 선택해 붙잡고, 이후 일상 달 3개월씩 압축한다.
- let gap=S.turn<6?0:S.turn<18?2:(S.rank>=8?4:5);
+ let gap=gapForTurn(S.turn,S.rank);
  const beforeAsset=netAssets(),beforeHp=S.체력;let moved=0;
  while(gap>0&&!isBoundaryMonth()){quietMonth();moved++;gap--;}
  if(moved>0){
@@ -4423,6 +4479,10 @@ function next(){
   currentEvent=sanitizeEvent(hxKind==="verdict"?hxVerdictEvent():hxIllnessEvent());elapsed=0;ambientShown=0;rememberEvent(currentEvent);S.screen='event';
   const ev=currentEvent;
   $("app").innerHTML=head()+(S.notice?`<div class="card notice"><b>${S.notice}</b></div>`:"")+eventScreenHTML(ev);drawPx();S.notice=null;scrollToQuestion();
+  clearInterval(timer);timer=setInterval(tick,250);saveGame();return;}
+ if((placeOf()==="home"||placeOf()==="low")&&projectOverdue()&&!S.exitStage){
+  currentEvent=sanitizeEvent(projectEndEvent());elapsed=0;ambientShown=0;rememberEvent(currentEvent);S.screen='event';
+  $("app").innerHTML=head()+(S.notice?`<div class="card notice"><b>${S.notice}</b></div>`:"")+eventScreenHTML(currentEvent);drawPx();S.notice=null;scrollToQuestion();
   clearInterval(timer);timer=setInterval(tick,250);saveGame();return;}
  if(S.turn>0&&S.turn%12===0&&S.yearEndDoneFor!==S.turn&&age<60)return yearEndScreen();
  const cyc=cycleQ[S.rank];
@@ -4520,6 +4580,7 @@ function promotion(early){clearInterval(timer);S.screen='promotion';if(early)S.e
  let body="",btn=`<button class="primary" onclick="advance()">계속하기</button>`;
  if(pass){if(S.yearEvents)S.yearEvents.push(`${ranks[target]} 승진`);if(S.secFastTrack&&target>=5)S.secFastTrack=false;S.rank=target;S.inRank=0;S.misses=0;S.execTermFails=0;S.rankSinceTurn=S.turn;S.성과=Math.max(35,S.성과-8);S.people.boss=Math.max(40,S.people.boss-5);
   S.timeline.push(`${age}세 · ${ranks[target]} 승진${early?" (조기 승진)":""}`);
+  if(target>=4&&S.teamLeadTurn==null){S.teamLeadTurn=S.turn;S.title="팀장";S.timeline.push(`${age}세 · 팀장 보직 부여 (입사 ${S.turn}개월차)`);} // 직급과 보직을 분리해 기록한다
   S.mood="cheer";body=`<h1>${ranks[target]} 승진${early?" (조기 승진)":""}</h1><p class="sub">${["발표 명단에 이름이 있다. 단톡방에 축하가 쏟아지고, 동기 중 몇 명은 조용하다.","명단에서 이름을 두 번 확인했다. 축하 전화가 이어지고, 집에 먼저 알렸다.","인사 발령 메일이 왔다. 새 명함이 나오기 전부터 책임이 먼저 왔다.","발표가 나자 팀원들이 먼저 축하했다. 어깨가 무거워지는 기분이었다."][target%4]} 세전 연봉은 ${fmtMoney(salary[target])} 구간, 세후 월 실수령은 약 ${fmtMoney(monthlyNetPay())}이다. 세금 구간이 올라 인상 체감은 세전 숫자보다 작다.${target===6?" 드디어 임원이다. 신입 1,000명 중 약 7명의 길에 들어섰다. 임원은 계약직이다. 이 직급에서 2년 단위 심사를 두 번, 총 4년 안에 다음 자리로 가지 못하면 고문으로 물러난다.":target>=7&&target<10?" 임원 계약이 새로 시작됐다. 이 직급에서도 심사는 두 번, 총 4년이 상한이다.":target===10?" 회장이다. 신입사원이 여기까지 왔다.":""}</p>`}
  else{S.mood="sad";if(!early){S.misses++;S.totalMiss++;if(target===6)S.execFails=(S.execFails||0)+1;if(S.rank>=6)S.execTermFails=(S.execTermFails||0)+1;}
   // 부장 임원 심사와 임원 직급 심사는 2년 단위: 탈락하면 다음 심사는 2년 뒤. 그 외 직급은 12개월 뒤 재심사.

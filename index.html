@@ -224,7 +224,7 @@ body.tier-chairman .sticky-hud{border-bottom:3px solid #b08a2e}
 <p class="sub">대기업 신입으로 입사해 60세까지 살아갑니다. 한 판 약 30분, 선택 약 100번. 신입 1,000명 중 임원은 약 7명입니다.</p>
 <div id="app"></div>
 </div>
-<script src="assets-embedded.js"></script>
+<script src="assets-embedded.js?v=03a70eae4c"></script>
 <script>if(typeof assetURL!=="function"){var assetURL=function(p){return p;};} // 배포본은 assets-embedded.js가 내장 이미지로 바꿔준다. 로컬은 assets/ 파일 그대로.
 const $=id=>document.getElementById(id);
 let S=null,timer=null,speed=1,elapsed=0,ambientShown=0,currentEvent=null;
@@ -4402,8 +4402,8 @@ function start(reroll){clearInterval(timer);document.body.classList.remove("play
  const a=draftStats,saved=loadGame();
  $("app").innerHTML=(saved&&saved.S?`<div class="card notice"><div class="row"><b>진행 중이던 커리어가 있습니다 (${saved.S.startAge+Math.floor(saved.S.turn/12)}세 · ${saved.S.job} ${ranks[saved.S.rank]})</b><button class="primary" style="width:auto;padding:8px 16px" onclick="resumeSaved()">이어하기</button></div></div>`:"")+`<div class="card"><b>성별</b>
  <div class="gender-row">
- <button class="gendercard ${draftGender==="남성"?"on":""}" onclick="draftGender='남성';start(false)"><img src="${assetURL('assets/hero-male.png')}" alt="남성 주인공 일러스트"><b>남성</b><span>28세 입사 · 군 복무 후</span></button>
- <button class="gendercard ${draftGender==="여성"?"on":""}" onclick="draftGender='여성';start(false)"><img src="${assetURL('assets/hero-female.png')}" alt="여성 주인공 일러스트"><b>여성</b><span>26세 입사</span></button>
+ <button class="gendercard ${draftGender==="남성"?"on":""}" onclick="draftGender='남성';start(false)"><img src="${assetURL('assets/hero-male.png')}" alt="남성 주인공 일러스트" onerror="this.onerror=null;this.src='assets/hero-male.png?v=20261223'"><b>남성</b><span>28세 입사 · 군 복무 후</span></button>
+ <button class="gendercard ${draftGender==="여성"?"on":""}" onclick="draftGender='여성';start(false)"><img src="${assetURL('assets/hero-female.png')}" alt="여성 주인공 일러스트" onerror="this.onerror=null;this.src='assets/hero-female.png?v=20261223'"><b>여성</b><span>26세 입사</span></button>
  </div>
  <b>능력치</b>
  <div class="stats" style="margin:12px 0">${Object.keys(a).map(k=>`<div class="stat"><b>${a[k]}</b><span>${k}</span></div>`).join("")}</div>

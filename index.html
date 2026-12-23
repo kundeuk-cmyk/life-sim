@@ -225,7 +225,8 @@ body.tier-chairman .sticky-hud{border-bottom:3px solid #b08a2e}
 <div id="app"></div>
 </div>
 <script src="assets-embedded.js"></script>
-<script>const $=id=>document.getElementById(id);
+<script>if(typeof assetURL!=="function"){var assetURL=function(p){return p;};} // 배포본은 assets-embedded.js가 내장 이미지로 바꿔준다. 로컬은 assets/ 파일 그대로.
+const $=id=>document.getElementById(id);
 let S=null,timer=null,speed=1,elapsed=0,ambientShown=0,currentEvent=null;
 let draftGender='남성',draftStats=null; // 시작 화면 임시 상태 (성별/능력치)
 const MONTH_SEC=45; // 턴=1개월. 1배속 한 달 45초(선택지를 다 읽을 시간), 배속 정지/1/4/16/60. 이벤트가 뜰 때 elapsed=0으로 리셋되므로 1배속에서는 45초 전에는 만료되지 않는다.
@@ -4401,8 +4402,8 @@ function start(reroll){clearInterval(timer);document.body.classList.remove("play
  const a=draftStats,saved=loadGame();
  $("app").innerHTML=(saved&&saved.S?`<div class="card notice"><div class="row"><b>진행 중이던 커리어가 있습니다 (${saved.S.startAge+Math.floor(saved.S.turn/12)}세 · ${saved.S.job} ${ranks[saved.S.rank]})</b><button class="primary" style="width:auto;padding:8px 16px" onclick="resumeSaved()">이어하기</button></div></div>`:"")+`<div class="card"><b>성별</b>
  <div class="gender-row">
- <button class="gendercard ${draftGender==="남성"?"on":""}" onclick="draftGender='남성';start(false)"><img src=assetURL("assets/hero-male.png") alt="남성 주인공 일러스트"><b>남성</b><span>28세 입사 · 군 복무 후</span></button>
- <button class="gendercard ${draftGender==="여성"?"on":""}" onclick="draftGender='여성';start(false)"><img src=assetURL("assets/hero-female.png") alt="여성 주인공 일러스트"><b>여성</b><span>26세 입사</span></button>
+ <button class="gendercard ${draftGender==="남성"?"on":""}" onclick="draftGender='남성';start(false)"><img src="${assetURL('assets/hero-male.png')}" alt="남성 주인공 일러스트"><b>남성</b><span>28세 입사 · 군 복무 후</span></button>
+ <button class="gendercard ${draftGender==="여성"?"on":""}" onclick="draftGender='여성';start(false)"><img src="${assetURL('assets/hero-female.png')}" alt="여성 주인공 일러스트"><b>여성</b><span>26세 입사</span></button>
  </div>
  <b>능력치</b>
  <div class="stats" style="margin:12px 0">${Object.keys(a).map(k=>`<div class="stat"><b>${a[k]}</b><span>${k}</span></div>`).join("")}</div>

@@ -246,7 +246,7 @@ body.tier-chairman .sticky-hud{border-bottom:3px solid #b08a2e}
 <p class="sub">대기업 신입으로 입사해 60세까지 살아갑니다. 한 판 약 30분, 선택 약 100번. 신입 1,000명 중 임원은 약 7명입니다.</p>
 <div id="app"></div>
 </div>
-<script src="management.js?v=3"></script>
+<script src="management.js?v=4"></script>
 <script src="assets-embedded.js?v=03a70eae4c"></script>
 <script>if(typeof assetURL!=="function"){var assetURL=function(p){return p;};} // 배포본은 assets-embedded.js가 내장 이미지로 바꿔준다. 로컬은 assets/ 파일 그대로.
 const $=id=>document.getElementById(id);
@@ -1858,7 +1858,7 @@ function hxMonthlyTick(mode){
   else{S.log.push("통원 치료가 효과를 봤다. 완치는 아니지만 큰 병으로 번지지는 않았다.");}}
  hxMaybeWarn(mode);
  // 큰 병 발병: 경고 누적이 높을 때만, 확률로. 관리하면 누적 자체가 내려가 확률이 사라진다.
- if(!S.hxPending&&age>=32&&age<59&&S.hxStrain>=68&&!(S.hxRelapseTurn>S.turn)&&!(S.hxPartCheckTurn>S.turn)
+ if(!S.hxPending&&age>=32&&(age<59||mode==="executive")&&S.hxStrain>=68&&!(S.hxRelapseTurn>S.turn)&&!(S.hxPartCheckTurn>S.turn)
    &&!(S.turn<S.hxCooldownUntil&&S.hxStrain<112)
    &&(S.hxIllCount||0)<2){ // 큰 병 아크는 한 판에 최대 2회. 그 뒤는 경고와 체력 저하로만 남는다
   let p=0.002+(S.hxStrain-68)*0.00045+(age>=50?0.002:0)+(S.hxIllCount||0)*0.002;
@@ -4570,14 +4570,7 @@ function isBoundaryMonth(){
  if(S.exitStage===1&&S.turn-S.exitStageTurn>=24)return true;
  if(S.exitStage===2&&S.turn-S.exitStageTurn>=12)return true;
  return false;}
-function quietMonth(){
- applyStanceForTurn();
- if(S.assign)apply({overseas:{체력:-1},study:{},secretary:{체력:-3}}[S.assign.type]||{});
- const away=S.assign&&S.assign.type==="study";
- const base성과=25+S.업무*0.30+S.rank*1.2,base평판=22+((S.정치+S.매력)/2)*0.30+S.rank;
- if(S.성과>base성과)S.성과+=(base성과-S.성과)*(away?0.02:0.008);
- if(S.평판>base평판)S.평판+=(base평판-S.평판)*(away?0.018:0.007);
- if(S.체력<20)S.성과=Math.max(15,S.성과-(20-S.체력)*0.03); // 몸이 무너지면 성과도 같이 무너진다. 체력 0에 성과 95는 없다
+function monthlyHealth(){
  const age=ageNow();
  let decline=(age<35?0.12:age<40?0.22:age<45?0.38:age<50?0.60:age<55?0.85:1.15);
  if(S.married)decline*=S.가정안정도>=60?0.78:S.가정안정도>=45?1.0:1.3;else decline*=1.08;
@@ -4587,6 +4580,16 @@ function quietMonth(){
  S.체력=Math.max(4,S.체력-decline);
  if(S.married)S.가정안정도=Math.max(0,Math.min(100,S.가정안정도+(55-S.가정안정도)*0.007));
  
+}
+function quietMonth(){
+ applyStanceForTurn();
+ if(S.assign)apply({overseas:{체력:-1},study:{},secretary:{체력:-3}}[S.assign.type]||{});
+ const away=S.assign&&S.assign.type==="study";
+ const base성과=25+S.업무*0.30+S.rank*1.2,base평판=22+((S.정치+S.매력)/2)*0.30+S.rank;
+ if(S.성과>base성과)S.성과+=(base성과-S.성과)*(away?0.02:0.008);
+ if(S.평판>base평판)S.평판+=(base평판-S.평판)*(away?0.018:0.007);
+ if(S.체력<20)S.성과=Math.max(15,S.성과-(20-S.체력)*0.03); // 몸이 무너지면 성과도 같이 무너진다. 체력 0에 성과 95는 없다
+ monthlyHealth();
  const tt=teamTrait();if(tt&&!S.assign)apply({성과:tt.성과||0,평판:tt.평판||0,체력:tt.체력||0},0.35);
  monthlyMoney();
  if(S.assign&&S.team)S.team.awayMonths=(S.team.awayMonths||0)+1;

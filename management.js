@@ -63,7 +63,10 @@ const BoardGame=(()=>{
  }
  function months(n){
   for(let k=0;k<n;k++){
+   monthlyHealth();
    monthlyMoney();S.turn++;S.inRank++;
+   if(S.sickQ>0){S.sickQ--;S.체력=Math.min(100,S.체력+2.5)}
+   hxMonthlyTick("executive");hxMaybeWarn("quiet");
    if(S.turn%12===0){
     recordYearGrade();resetYearStats();
     S.history.push({turn:S.turn,age:ageNow(),자산:netAssets(),rank:S.rank,성과:S.성과,평판:S.평판});
@@ -87,7 +90,7 @@ const BoardGame=(()=>{
   clearInterval(timer);closeDetail();init();S.screen="executive";currentEvent=null;
   const g=S.gov;
   if(S.rank===10)S.affiliate="한빛그룹";
-  if(S.rank<10&&ageNow()>=60)return finish("임기 종료 · 후임에게 경영권 이양");
+  if(!S.hxPending&&!g.interrupt&&S.rank<10&&ageNow()>=60)return finish("임기 종료 · 후임에게 경영권 이양");
   syncChrome();
   const actions=[];
   let title="",story="",body="",tag="";
@@ -98,14 +101,34 @@ const BoardGame=(()=>{
   const person=g.names[g.lead],company=firms()[g.firm];
   const ledger=(pairs)=>'<div class="ggrid">'+pairs.map(([a,b])=>'<div><small>'+esc(a)+'</small><strong>'+esc(b)+'</strong></div>').join("")+'</div>';
   const terms=S.rank===10;
-  const phase=g.phase;
-  const recent=g.last;
+  // 끼어든 사건은 경영 단계와 별도로 저장한다. 복귀 때 이전 결정을 재집행하지 않는다.
+  if(!g.interrupt&&S.hxPending){
+   g.interrupt=S.hxPending==="illness"?hxIllnessEvent():hxVerdictEvent();S.hxPending=null;
+  }
+  if(!g.interrupt&&S.married&&S.turn>0&&g.familyCycle!==Math.floor(S.turn/36)){
+   g.familyCycle=Math.floor(S.turn/36);g.interrupt=familyEvent();
+  }
+  const phase=g.interrupt?"pause":g.phase;
+  if(g.interrupt){
+   const ev=g.interrupt;
+   ask(ev.isHxIllness||ev.isHxVerdict?"건강 확인":"가족과의 시간",ev.q);
+   ev.c.forEach(([label,fx,line,,action])=>add(label,"결정 후 경영 일정으로 복귀",()=>{
+    g.interrupt=null;apply(fx,1);
+    const [kind,arg]=(action||"").split(":");
+    if(kind==="hxill"||kind==="hxverdict"){
+     const end=hxResolveIllnessChoice(kind,arg);
+     if(end)return ending(end);
+    }
+    const message=line+(S.hxExtra||"");S.hxExtra="";log(message);return message;
+   }));
+  }
+  const recent=[g.last,S.hxNotice].filter(Boolean).join(" ");
   const prior=g.portfolio[g.firm];
   // 해당 회사의 최근 임기에 같은 사업에서 이미 거둔 성과는 다음 예산의 출발점이다.
   const repeatedGoal=i=>prior?.company===company&&prior.goal===targets[i]&&prior.ok;
   const overlap=i=>i!==3&&prior?.firm===g.firm&&prior.dealIndex===i?18:0;
   const asset=["검사장비","자동화 설비","산업 소프트웨어"][((g.term||1)-1)%3];
-  if(!terms){
+  if(!terms&&!g.interrupt){
    const hr=S.job==="인사"&&S.rank===6;
    const higher=S.rank===7&&g.year%2===1?["","","두 실이 같은 고객에게 다른 가격을 제시했다. 영업은 계약 속도, 재무는 최저 마진을 요구한다.","단일 가격표 도입","예외 심사제","대규모 재협상 요구","고객 일괄 계약"]:
     S.rank===8&&g.year%2===1?["","","신사업본부가 숙련자 30명을 요청했다. 현 라인의 공백과 후임 교육 비용까지 책임져야 한다.","즉시 전환","10명씩 단계 이동","투자 보류","신사업 정식 승인"]:null;
@@ -329,7 +352,7 @@ const BoardGame=(()=>{
   }
   if(!actions.length)throw Error("경영 단계 오류 "+phase);
   const metrics=terms?[["가용 현금",g.cash+"억"],["상환 예정",g.debt+"억"],["평가",g.score+"점"]]:[["회장 신뢰",g.trust],["평가",g.score+"점"],["순자산",fmtShortAsset(netAssets())]];
-  const stamp=S.turn+"-"+phase;
+  const stamp=S.turn+"-"+g.phase;
   $("app").innerHTML=`<section class="gov"><header><small>${S.practice?"경영 체험 · ":""}${ageNow()}세 · ${ranks[S.rank]}</small>
   <h2>${esc(seat())}</h2><small>${esc(tag)}</small>${ledger(metrics)}</header>
   ${recent?'<div class="gnotice">'+esc(recent)+'</div>':""}
@@ -348,7 +371,7 @@ const BoardGame=(()=>{
     shockGroup:[{조직:1},{조직:-1},{도전:-1}],settle:[{원칙:1},{원칙:-1}]};
    const v=voteTags[phase]?.[+btn.dataset.g];
    if(v)recordDirectChoice({q:title+" · "+story,choice:a.label,alts:actions.map(x=>x.label),tag:"gov:"+phase,tend:v,votes:v,eventKey:"gov:"+phase+":"+S.rank,swing:12});
-   g.last=a.fn()||"";
+   S.hxNotice=null;g.last=a.fn()||"";
    if(!S.ended)enter();
   });
   if(!saveGame())$("app").insertAdjacentHTML("afterbegin",'<div role="alert" class="gnotice">저장 공간이 부족하거나 사용이 차단됐습니다. 지금 나가면 기록이 사라질 수 있습니다.</div>');window.scrollTo(0,0);

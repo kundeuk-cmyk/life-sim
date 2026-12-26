@@ -77,6 +77,17 @@ try:
   assert old==p.evaluate('localStorage.getItem(SAVE_KEY)')
  reset('회장');run('2/0/1/2/3/0/2/0/3/1/1')
  recap('지명 유보')
+ reset('회장')
+ hp=p.evaluate('S.체력')
+ run('1/0/1/1')
+ assert p.evaluate('S.체력')<hp
+ p.evaluate("S.hxPending='illness';BoardGame.enter()")
+ expect('큰 병')
+ run('저장하고/trial/경영 체험 이어하기')
+ expect('큰 병')
+ run('통원 치료')
+ expect('기업 인수')
+ assert p.evaluate("S.gov.phase==='deal' && S.turn===6")
  # Same adverse demand, same financing. Only the second subsidiary changes.
  results=[]
  for firm in [0,1]:

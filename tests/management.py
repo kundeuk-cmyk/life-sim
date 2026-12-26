@@ -4,7 +4,7 @@ from pathlib import Path
 import sys,re
 pw=sync_playwright().start()
 b=pw.chromium.launch(channel="chrome")
-p=b.new_page(viewport={'width':390,'height':844})
+p=b.new_context(viewport={'width':390,'height':844}).new_page()
 p.set_default_timeout(2100)
 errors=[]
 p.on('pageerror',lambda e:errors.append(str(e)))
@@ -215,20 +215,58 @@ try:
  assert not a[0]['autonomy'] and other[0]['autonomy']
  p.evaluate("ending('retire')")
  expect('두 번의 마지막 출근')
- p.reload();expect('두 번의 마지막 출근')
+ p.reload();expect('다시 산 결말 1개 보기')
+ p.locator('.lives summary').click();expect('처음 삶');expect('다시 산 삶')
  assert prior==p.evaluate('localStorage.getItem(BoardGame.practiceKey)')
  assert otherSave==p.evaluate('localStorage.getItem(SAVE_KEY)')
  expect('응원하며 보내고');expect('연봉만 보고')
+ # 탭을 닫아도 남고, 같은 갈림길을 다른 선택으로 다시 살 수 있다.
+ q=p.context.new_page();q.on('dialog',lambda d:d.accept());q.goto(source.resolve().as_uri())
+ assert '지난 인생의 갈림길' in q.locator('.lives').inner_text()
+ first=q.evaluate('storedRead(LIFE_KEY).first')
+ third=q.evaluate("storedRead(LIFE_KEY).nodes[0].alts.find(x=>!x.startsWith('연봉만'))")
+ q.locator('.lives button').first.click()
+ assert '이미 살아본 선택' in q.locator('body').inner_text()
+ assert initial==q.evaluate(fingerprint)
+ q.locator('.choice',has_text=third).first.click()
+ q.evaluate("ending('health')")
+ assert q.evaluate("!!loadDex().health"),'다시 산 결말도 도감에 등록한다'
+ life=q.evaluate('storedRead(LIFE_KEY)')
+ assert [x['choice'] for x in life['runs']][-1]==third and len(life['runs'])==2,life['runs']
+ assert life['first']==first and '모두 살아 봤다' in q.locator('.lives').inner_text()
+ assert q.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+ # 같은 선택을 되풀이하면 새 결말로 바꾸고 줄을 늘리지 않는다.
+ q.locator('.lives button').first.click();q.locator('.choice',has_text=third).first.click();q.evaluate("ending('leave')")
+ runs=q.evaluate('storedRead(LIFE_KEY).runs');assert len(runs)==2 and '건강' not in runs[-1]['card'][0]
+ q.close()
  p.evaluate("localStorage.removeItem(SAVE_KEY)")
  p.reload();run('영업')
  p.evaluate('''Storage.prototype.setItem=new Proxy(Storage.prototype.setItem,{apply(fn,self,args){
-  if(self===sessionStorage)throw new DOMException("test","QuotaExceededError");
+  if(self===sessionStorage||String(args[0]).startsWith("hanbit.turn")||args[0]===LIFE_KEY)throw new DOMException("test","QuotaExceededError");
   return Reflect.apply(fn,self,args)
  }});void 0''')
  run('>.evcard .choice')
  assert p.evaluate("loadGame().S.turn===S.turn && S.turn>0")
+ # 공간이 모자라면 갈림길 기록부터 비우고 본 저장을 남긴다.
+ p.reload();p.evaluate("localStorage.removeItem(SAVE_KEY)");p.reload();run('영업/>.evcard .choice')
+ p.evaluate('''window.realSet=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){
+  if(k===SAVE_KEY&&(localStorage.getItem(LIFE_KEY)||localStorage.getItem('hanbit.turn.career0')))throw new DOMException("test","QuotaExceededError");
+  return realSet.call(this,k,v)};void 0''')
+ assert p.evaluate("localStorage.getItem('hanbit.turn.career0')!==null&&localStorage.getItem(LIFE_KEY)!==null")
+ p.evaluate('S.turn++;window.saved=saveGame()')
+ assert p.evaluate("saved&&loadGame().S.turn===S.turn&&!localStorage.getItem(LIFE_KEY)")
  p.evaluate('clearInterval(timer);S.rank=5;S.성과=1;S.평판=1;S.execFails=0;promotion(false)')
  expect('주요 원인')
+ # 탈락 화면은 실제 심사 계산을 보여주고, 결말 진단은 같은 기록을 쓴다.
+ v=p.evaluate('S.reviews[S.reviews.length-1]')
+ assert abs(sum(v['parts'].values())+v['roll']+v['adj']-v['sc'])<3 and v['sc']<v['need']
+ expect('심사 점수 %.1f점'%(int(v['sc']*10+.5)/10));expect('가장 부족했던 것은')
+ p.evaluate("S.hpMonths=100;S.hpLow=40;S.practice=0;ending('leave')")
+ for t in ('커리어 진단','왜 여기서 끝났나','마지막으로 막힌 심사','체력 25 미만으로 버틴 기간 40개월','내가 고를 수 없던 것','다음 생 처방'):expect(t)
+ # 심사 기록이 없는 이전 저장도 진단이 깨지지 않는다.
+ p.evaluate("delete S.reviews;delete S.hpMonths;delete S.hpLow;delete S.memoir;S.choiceLedger.forEach(e=>delete e.d);ending('leave')")
+ expect('왜 여기서 끝났나');assert not re.search('undefined|NaN',p.locator('.dx').inner_text())
+ assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
  assert p.evaluate('''()=>{
   const prev=S;
   try {

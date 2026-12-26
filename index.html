@@ -210,6 +210,13 @@ body.tier-chairman .sticky-hud{border-bottom:3px solid #b08a2e}
 .memoir .endstats .stat b{font-size:18px;overflow-wrap:anywhere}
 .memoir .turning{margin:8px 0;padding-left:18px;line-height:1.65}
 .memoir .turning li{margin:6px 0}
+.memoir .turning li small{display:block;color:#6b6b6b}.memoir .turning li button{display:block;margin:6px 0 12px}
+.lives{background:#fff;color:#162734}.lives h2{margin:4px 0 10px}.twolives{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;overflow-wrap:anywhere}
+.reviewbox{background:#f6f3ec;border-radius:12px;padding:12px 14px;margin:12px 0;color:#2b2b2b}.reviewbox p{margin:6px 0;font-size:16px;line-height:1.6}
+.dx h2{color:#f4c66a;font-size:16px;margin:18px 0 6px}.dx p{margin:6px 0;color:#eee;font-size:16px;line-height:1.6}.dx small{color:#b9b9b9;font-size:13px}
+.dxaxis{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;margin-top:10px}.dxaxis span{margin:0;font-size:14px;color:#a5a5a5}.dxaxis span.on{color:#f4c66a;font-weight:800}.dxaxis span:last-child{text-align:right}
+.dxaxis i{height:4px;background:#555;border-radius:4px;position:relative}.dxaxis em{position:absolute;top:-4px;width:12px;height:12px;border-radius:50%;background:#f4c66a;transform:translateX(-50%)}
+.lifenode{border-top:1px solid #e3e3e3;padding:12px 0}.lifenode p{margin:6px 0}
 .memoir .peopleline{line-height:1.65;margin:8px 0}
 .memoir details{overflow-wrap:break-word}
 @media(max-width:560px){.memoir{padding:16px 14px}.memoir h1{font-size:26px}.memoir h2{font-size:19px}.memoir p{font-size:15px}.axisbar{grid-template-columns:72px 1fr 84px;font-size:12px}}
@@ -1171,8 +1178,8 @@ function maybeEvidence(label,chance,src){
 }
 function loadDex(){try{return JSON.parse(localStorage.getItem(DEX_KEY)||"{}")||{}}catch(e){return{}}}
 function dexCount(){const d=loadDex();return ENDING_ORDER.filter(k=>d[k]).length}
-function recordEnding(kind){if(S.practice||S.originalEnding)return;
- try{const d=loadDex(); if(!d[kind])d[kind]={date:new Date().toISOString().slice(0,10),rank:ranks[S.rank],age:ageNow(),job:S.job,affiliate:S.affiliate,type:(typeof workerType==='function'?workerType().name:null)}; localStorage.setItem(DEX_KEY,JSON.stringify(d));}catch(e){}
+function recordEnding(kind){if(S.practice)return;
+ try{const d=loadDex(),fresh=!d[kind]; if(fresh)d[kind]={date:new Date().toISOString().slice(0,10),rank:ranks[S.rank],age:ageNow(),job:S.job,affiliate:S.affiliate,type:(typeof workerType==='function'?workerType().name:null)}; localStorage.setItem(DEX_KEY,JSON.stringify(d));if(fresh)flashToast("엔딩 도감에 새 결말을 등록했습니다 ("+dexCount()+"/"+ENDING_ORDER.length+")");}catch(e){}
 }
 function openDex(){
  if(document.getElementById("dex"))return;
@@ -2034,15 +2041,17 @@ function hxResolveIllnessChoice(kind,arg){
   return null;}
  return null;}
 
-function score(){const w=jobOf(S.job).w||{성과:0.28,평판:0.22,정치:0.12,매력:0.07};
+function scoreParts(){const w=jobOf(S.job).w||{성과:0.28,평판:0.22,정치:0.12,매력:0.07};
  // 보너스 합산 상한: 반박·핵심경력·성향·고성과 보너스가 겹쳐 점수가 치솟지 않게 전체를 눌러 둔다.
  const core=Math.min(4,(S.secretary?2.5:0)+(S.secFastTrack?2.5:0)+(S.overseas?1.5:0)+(S.study?1.5:0));
  const tendB=Math.min(1.5,(Math.abs(S.tend.원칙)+Math.abs(S.tend.조직)+Math.abs(S.tend.도전))/60);
  const battleB=Math.min(3,(S.battleWins||0)*0.75); // 팩트 반박 보너스 상한 +3
  const highB=Math.min(2,(S.성과>=60?(S.성과-60)*0.03:0)+(S.평판>=60?(S.평판-60)*0.025:0));
  const bonus=Math.min(7,core+tendB+battleB+highB); // 합산 상한 +7
- return S.성과*w.성과-(S.성과<45?(45-S.성과)*0.15:0)+S.평판*w.평판+S.정치*w.정치+S.매력*w.매력+S.체력*0.015-(S.체력<25?(25-S.체력)*0.22:0)+S.운*0.05+S.people.boss*0.07+S.배경*0.05
-  +bonus+Math.min(2.5,myPeople().length*0.25)+(S.union?-1:0)-((S.hxPromoPenaltyUntil||-99)>S.turn?(S.hxPromoPenaltyAmt||0):0)}
+ return {성과:S.성과*w.성과-(S.성과<45?(45-S.성과)*0.15:0),평판:S.평판*w.평판,역량:S.정치*w.정치+S.매력*w.매력,
+  체력:S.체력*0.015-(S.체력<25?(25-S.체력)*0.22:0)-((S.hxPromoPenaltyUntil||-99)>S.turn?(S.hxPromoPenaltyAmt||0):0),
+  상사:S.people.boss*0.07,경력:bonus+Math.min(2.5,myPeople().length*0.25)+(S.union?-1:0),운:S.운*0.05,집안:S.배경*0.05}}
+function score(){return Object.values(scoreParts()).reduce((a,b)=>a+b,0)}
 // 한빛의 가상 인사 관행과 일·가정 충돌을 분리한다. 수치는 게임용 가정이다.
 function marriagePromoAdj(targetRank){
  if(!S||targetRank<2||targetRank>6)return 0;
@@ -4979,6 +4988,7 @@ function choose(i,auto){const ev=currentEvent;
  S.choiceBoost=1;
  // 큰 갈림길 기록: 엔딩에서 다시 보여준다
  const swing=Math.abs(S.성과-_before.성과)+Math.abs(S.평판-_before.평판)+Math.abs(S.체력-_before.체력);
+ if(_ledgerEntry)_ledgerEntry.d={성과:S.성과-_before.성과,평판:S.평판-_before.평판,체력:S.체력-_before.체력};
  if(_ledgerEntry)_ledgerEntry.swing=Math.max(_ledgerEntry.swing||0,Math.round(swing)+(tagName==="bond"?5:0)+(tagName==="projectEnd"?8:0));
  if(!_ledgerEntry?.fork)keepDecision(_ledgerEntry,beforeFork);
  if(!auto&&swing>=6){S.memorable=S.memorable||[];S.memorable.push({age:ageNow(),turn:S.turn,q:String(ev.q||"").slice(0,140),choice:c[0],alts:(ev.c||[]).filter(Boolean).map(x=>x[0]).filter(x=>x!==c[0]),tag:rawTag,eventKey:eventKeyOf(ev),swing:Math.round(swing)});S.memorable.sort((a,b)=>b.swing-a.swing);S.memorable=S.memorable.slice(0,8);}
@@ -5040,49 +5050,95 @@ function nextTip(){ // 성별 관련 팁을 번갈아 우선 노출하되, 맥�
  const list=(S.tipIdx%2===0&&gt.length)?gt:all;
  const t=list[Math.floor(S.tipIdx/2)%list.length];S.tipIdx++;return t}
 function tipCard(t){return `<div class="card tip"><div class="pill">실제 통계 팁</div><p style="font-size:18px;line-height:1.6"><b>${t.t}</b></p><small>${t.s}</small></div>`}
-// 갈림길은 이 탭에서만 보존한다. 일반·체험의 localStorage 할당량은 쓰지 않는다.
-const REPLAY_KEY="hanbit.alternate",COMPARE_KEY="hanbit.comparison";
+// 첫 업무 순환 같은 가벼운 기록만 탭에 둔다. 이전 버전이 탭에 남긴 갈림길도 여기서 읽는다.
 function optionalRead(k){try{return JSON.parse(sessionStorage.getItem(k))}catch{return null}}
 function optionalWrite(k,value){try{sessionStorage.setItem(k,JSON.stringify(value));return true}catch{return false}}
+// 갈림길과 다시 산 결말은 탭을 닫아도 남긴다. 공간이 부족하면 이것부터 버리고 일반·체험 저장을 지킨다.
+const REPLAY_KEY="hanbit.alternate",LIFE_KEY="hanbit.life",FORK_PREFIX="hanbit.turn.";
+function storedRead(k){try{return JSON.parse(localStorage.getItem(k))??optionalRead(k)}catch{return optionalRead(k)}}
+function storedWrite(k,value){try{localStorage.setItem(k,JSON.stringify(value));return true}catch{return false}}
+function storedDrop(k){for(const area of ["localStorage","sessionStorage"])try{window[area].removeItem(k)}catch{}}
+function dropForks(){for(const type of ["career","trial"])for(let i=0;i<3;i++)storedDrop(FORK_PREFIX+type+i)}
 function packedGame(){return {S,speed,elapsed,ambientShown,battleIdx,battleSel,currentEvent}}
 function beforeDecision(){
- if(S.originalEnding||typeof sessionStorage==="undefined")return null;
+ if(S.originalEnding)return null;
  try{return JSON.stringify({...packedGame(),elapsed:0})}catch{return null}
 }
 function keepDecision(e,raw){
  if(!e||!raw||!e.alts.length)return;
- const prefix="hanbit.turn."+(S.practice?"trial":"career");
+ const prefix=FORK_PREFIX+(S.practice?"trial":"career");
  const list=S.forks||[];
+ // 회사를 떠나는 선택은 한 칸만 쓴다. 나머지는 사람·건강·경력의 갈림길에 남긴다.
+ const leaving=/^(ending|hopeAccept)/.test(e.tag);
  const priority=turningScore(e)+(/^bond:/.test(e.tag)?8:0);
- const same=list.find(x=>x.event===e.eventKey||x.label===e.choice);
+ const same=list.find(x=>x.event===e.eventKey||x.label===e.choice||leaving&&x.leaving);
  const replace=same||(list.length>=3?list.reduce((a,b)=>a.priority<=b.priority?a:b):null);
  if(replace&&replace.priority>=priority)return;
  const slot=replace?.slot??list.length;
  const id=Date.now()+"-"+S.choiceLedger.length;
- if(!optionalWrite(prefix+slot,{id,raw}))return;
+ if(!storedWrite(prefix+slot,{id,raw}))return;
  e.fork={key:prefix+slot,id};
- S.forks=list.filter(x=>x!==replace).concat({slot,id,priority,event:e.eventKey,label:e.choice});
+ S.forks=list.filter(x=>x!==replace).concat({slot,id,priority,leaving,event:e.eventKey,label:e.choice});
 }
 function forkAvailable(e){
- return e.fork&&optionalRead(e.fork.key)?.id===e.fork.id;
+ return e.fork&&storedRead(e.fork.key)?.id===e.fork.id;
 }
 function endingCard(){
- return [ranks[S.rank]+" · "+(S.gov?.final||ENDINGS[S.ended]?.title||S.ended),
+ return [ranks[S.rank]+" · "+(S.gov?.final||ENDINGS[S.ended]?.title||S.ended)+" · "+ageNow()+"세",
  myPeople().map(c=>c.name).join(", ")||"가까운 동료 없음",
  (S.married?"기혼":"미혼")+" · 자녀 "+(S.kids||0)+"명",S.memoir.lastSentence];
 }
+// 첫 결말은 갈림길과 함께 새로 보관하고, 다시 산 결말은 같은 기록에 쌓는다.
+function archiveLife(){
+ if(S.originalEnding){
+  const life=storedRead(LIFE_KEY),run={node:S.lifeNode,choice:S.replayedChoice||"직접 선택 없음",card:endingCard()};
+  if(!life||life.id!==S.lifeId)return {first:S.originalEnding.slice(0,4),nodes:[],runs:[{...run,from:S.originalEnding[4]}]};
+  life.runs=life.runs.filter(x=>x.node!==run.node||x.choice!==run.choice).concat(run).slice(-12);
+  life.unsaved=!storedWrite(LIFE_KEY,life);
+  return life;
+ }
+ const nodes=(S.forks||[]).map(f=>{
+  const e=(S.choiceLedger||[]).find(x=>x.fork?.id===f.id);
+  return e&&forkAvailable(e)?{id:f.id,priority:f.priority,turn:e.turn,age:e.age,q:e.q,choice:e.choice,alts:e.alts,raw:storedRead(e.fork.key).raw}:null;
+ }).filter(Boolean).sort((a,b)=>a.turn-b.turn);
+ if(!nodes.length)return null;
+ const life={id:Date.now()+"-"+S.turn,who:S.gender+" · "+S.job,first:endingCard(),nodes,runs:[]};
+ dropForks();storedDrop(LIFE_KEY);
+ while(nodes.length&&!storedWrite(LIFE_KEY,life))nodes.splice(nodes.indexOf(nodes.reduce((a,b)=>a.priority<=b.priority?a:b)),1);
+ S.lifeId=life.id;
+ return nodes.length?life:null;
+}
 function replayFrom(i){
- const e=S.memoir.turning[i];if(!forkAvailable(e))return flashToast("이 탭에 저장한 갈림길이 없습니다.");
- if(optionalRead(REPLAY_KEY)&&!confirm("진행 중인 갈림길만 교체할까요?"))return;
- const d=JSON.parse(optionalRead(e.fork.key).raw);
- d.S.originalEnding=[...endingCard(),e.choice];
- d.S.previousChoice=e.choice;
- if(!optionalWrite(REPLAY_KEY,d))return flashToast("갈림길 저장 공간이 부족합니다.");
+ const life=storedRead(LIFE_KEY),node=life?.nodes[i];
+ if(!node)return flashToast("저장된 갈림길이 없습니다.");
+ if(storedRead(REPLAY_KEY)&&!confirm("다시 살던 삶이 남아 있습니다. 그 삶을 버리고 이때로 돌아갈까요?"))return;
+ const d=JSON.parse(node.raw);
+ d.S.originalEnding=[...life.first,node.choice];d.S.lifeId=life.id;d.S.lifeNode=i;
+ d.S.previousChoice=[node.choice,...life.runs.filter(x=>x.node===i).map(x=>x.choice)].join(" / ");
+ storedDrop(REPLAY_KEY);
+ if(!storedWrite(REPLAY_KEY,d))return flashToast("갈림길 저장 공간이 부족합니다.");
  resumeSaved(REPLAY_KEY);
 }
-function comparisonHTML(cards){
- if(!cards)return "";
- return '<section class="card" style="background:white;color:#162734"><h2>두 번의 마지막 출근</h2><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;overflow-wrap:anywhere">'+cards.map((card,i)=>'<div><b>'+(i?"다시 산 삶":"처음 삶")+'</b>'+card.map((x,j)=>'<p><small>'+["마지막 자리","남은 사람","가족","마지막 장면","갈림길의 선택"][j]+'</small><br>'+escHtml(x)+'</p>').join("")+'</div>').join("")+'</div></section>';
+// "[내 사람] 최윤아(인사, …)가 이직 고민을 털어놓았다. …" → 첫 문장만 남겨 누구와의 일인지 보여준다
+function sceneOf(q){const t=String(q||"").replace(/^\s*(\[[^\]]*\]\s*)+/,"").replace(/\([^)]*\)/g,"");return (t.match(/^.*?[.?!](?=\s|$)/)||[t])[0].slice(0,70)}
+function lifeHTML(life,home){
+ if(!life?.first||home&&!life.nodes.length)return "";
+ const last=life.runs[life.runs.length-1];
+ const cards=last?[[...life.first,last.from||life.nodes[last.node]?.choice||""],[...last.card,last.choice]]:[];
+ const compare=!last?"":'<div class="twolives">'+cards.map((card,i)=>'<div><b>'+(i?"다시 산 삶":"처음 삶")+'</b>'+card.map((x,j)=>'<p><small>'+["마지막 자리","남은 사람","가족","마지막 장면","갈림길의 선택"][j]+'</small><br>'+escHtml(x)+'</p>').join("")+'</div>').join("")+'</div>';
+ const nodes=life.nodes.map((n,i)=>{
+  const runs=life.runs.filter(x=>x.node===i);
+  const left=(n.alts||[]).filter(x=>!runs.some(y=>y.choice===x));
+  return '<div class="lifenode"><b>'+n.age+'세 · '+escHtml(sceneOf(n.q))+'</b><p>그때의 선택 · '+escHtml(n.choice)+'</p>'
+   +(home?[]:runs).map(x=>'<p>↳ '+escHtml(x.choice)+'<br><small>'+escHtml(x.card[0])+'</small></p>').join("")
+   +(left.length?'<p class="sub">가지 않은 길 · '+left.map(escHtml).join(" / ")+'</p>':'<p class="sub">이 갈림길의 선택을 모두 살아 봤다.</p>')
+   +'<button onclick="replayFrom('+i+')">이때로 돌아가기</button></div>';
+ }).join("");
+ return '<section class="card lives"><h2>'+(home?"지난 인생의 갈림길":"두 번의 마지막 출근")+'</h2>'
+  +(home?'<p class="sub">'+escHtml(life.who+" · "+life.first[0])+'</p>'+(last?'<details><summary>다시 산 결말 '+life.runs.length+'개 보기</summary>'+life.runs.map(x=>'<p>↳ '+escHtml((life.nodes[x.node]?.age||"")+"세 · "+x.choice)+'<br><small>'+escHtml(x.card[0])+'</small></p>').join("")+compare+'</details>':""):compare)
+  +(nodes&&!home?'<h2>남은 갈림길</h2>':"")+nodes
+  +(home?'<p class="sub">새 인생이 끝나면 그 인생의 갈림길로 바뀐다.</p>':"")
+  +(life.unsaved?'<p class="sub">저장 공간이 부족해 이번 결말은 이 화면에서만 볼 수 있다.</p>':"")+'</section>';
 }
 const SAVE_KEY="corp_life_sim_v2_monthly";
 function projectDeadlineTurn(){const pr=S&&S.project;if(!pr)return null;
@@ -5090,16 +5146,19 @@ function projectDeadlineTurn(){const pr=S&&S.project;if(!pr)return null;
  return pr.deadlineTurn;}
 function projectLeft(){const d=projectDeadlineTurn();return d==null?0:d-S.turn;}
 function projectOverdue(){return !!(S&&S.project&&S.turn>=projectDeadlineTurn());}
-function saveGame(){try{
- if(S&&!S.ended){
-  if(S.originalEnding)return optionalWrite(REPLAY_KEY,packedGame());
-  localStorage.setItem(S.practice?BoardGame.practiceKey:SAVE_KEY,JSON.stringify(packedGame()));
- }
- return true;
-}catch(e){return false}}
+function saveGame(){
+ if(!S||S.ended)return true;
+ const key=S.originalEnding?REPLAY_KEY:S.practice?BoardGame.practiceKey:SAVE_KEY;
+ if(storedWrite(key,packedGame()))return true;
+ dropForks();
+ if(storedWrite(key,packedGame()))return true;
+ if(S.originalEnding)return false; // 다시 사는 삶은 돌아갈 원본 기록을 지우면서까지 저장하지 않는다
+ storedDrop(LIFE_KEY);
+ return storedWrite(key,packedGame());
+}
 function loadGame(key=SAVE_KEY){try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):null}catch(e){return null}}
-function clearSave(){try{if(S.originalEnding)return sessionStorage.removeItem(REPLAY_KEY);localStorage.removeItem(S.practice?BoardGame.practiceKey:SAVE_KEY)}catch(e){}}
-function resumeSaved(key=SAVE_KEY){const d=key===REPLAY_KEY?optionalRead(key):loadGame(key);if(!d||!d.S)return;S=d.S;
+function clearSave(){try{if(S.originalEnding)return storedDrop(REPLAY_KEY);localStorage.removeItem(S.practice?BoardGame.practiceKey:SAVE_KEY)}catch(e){}}
+function resumeSaved(key=SAVE_KEY){const d=key===REPLAY_KEY?storedRead(key):loadGame(key);if(!d||!d.S)return;S=d.S;
  // 화면 복원과 다음 달 진행을 분리한다: 사건·속도(멈춤 포함)·경과 시간을 저장된 그대로 되돌리고,
  // 같은 사건을 다시 추첨하거나 월 정산을 중복 실행하지 않는다.
  speed=(d.speed===0?0:(d.speed||1));elapsed=Math.max(0,Math.min(MONTH_SEC,typeof d.elapsed==="number"?d.elapsed:0));
@@ -5115,7 +5174,7 @@ function resumeSaved(key=SAVE_KEY){const d=key===REPLAY_KEY?optionalRead(key):lo
  }
  if(S.screen==="battle"&&currentEvent&&currentEvent.isRebuttal){clearInterval(timer);renderBattle(true);saveGame();return}
  if(S.screen==="event"&&currentEvent&&Array.isArray(currentEvent.c)&&currentEvent.c.length){
-  const notice=S.previousChoice?'<div class="card">처음 선택 · '+escHtml(S.previousChoice)+'</div>':S.awaitingDirectChoice?`<div class="card notice"><b>시간이 멈춰 있다.</b> 이 결정은 되돌릴 수 없어 무응답으로 확정하지 않는다. 직접 골라야 다음으로 넘어간다.</div>`:"";
+  const notice=S.previousChoice?'<div class="card">이미 살아본 선택 · '+escHtml(S.previousChoice)+'</div>':S.awaitingDirectChoice?`<div class="card notice"><b>시간이 멈춰 있다.</b> 이 결정은 되돌릴 수 없어 무응답으로 확정하지 않는다. 직접 골라야 다음으로 넘어간다.</div>`:"";
   $("app").innerHTML=head()+notice+eventScreenHTML(currentEvent);drawPx();scrollToQuestion();
   clearInterval(timer);timer=setInterval(tick,250);saveGame();return}
  next()}
@@ -5235,7 +5294,7 @@ function setSpeed(s){speed=s;document.querySelectorAll(".speed button").forEach(
 function start(reroll){clearInterval(timer);S=null;syncChrome();document.body.classList.remove("playing");
  if(reroll||!draftStats)draftStats=balanceDraft({업무:roll(),정치:roll(),매력:roll(),체력:roll(),운:roll()});
  const a=draftStats,saved=loadGame();
- $("app").innerHTML=(optionalRead(REPLAY_KEY)?'<button onclick="resumeSaved(REPLAY_KEY)">갈림길 이어하기</button>':"")+comparisonHTML(optionalRead(COMPARE_KEY))+(saved&&saved.S?`<div class="card notice"><div class="row"><b>진행 중이던 커리어가 있습니다 (${saved.S.startAge+Math.floor(saved.S.turn/12)}세 · ${saved.S.job} ${ranks[saved.S.rank]})</b><button class="primary" style="width:auto;padding:8px 16px" onclick="resumeSaved()">이어하기</button></div></div>`:"")+`
+ $("app").innerHTML=(storedRead(REPLAY_KEY)?'<button onclick="resumeSaved(REPLAY_KEY)">갈림길 이어하기</button>':"")+(saved&&saved.S?`<div class="card notice"><div class="row"><b>진행 중이던 커리어가 있습니다 (${saved.S.startAge+Math.floor(saved.S.turn/12)}세 · ${saved.S.job} ${ranks[saved.S.rank]})</b><button class="primary" style="width:auto;padding:8px 16px" onclick="resumeSaved()">이어하기</button></div></div>`:"")+lifeHTML(storedRead(LIFE_KEY),true)+`
  ${loadGame(BoardGame.practiceKey)?.S?'<button onclick="BoardGame.practice(-1)">기존 임원 기록 이어하기</button>':""}
  <div class="card"><b>성별</b>
  <div class="gender-row">
@@ -5373,6 +5432,7 @@ function monthlyHealth(){
  if(S.hardDept)decline+=0.30;
  if(S.turn<S.careUntil)decline*=0.45;
  S.체력=Math.max(4,S.체력-decline);
+ S.hpMonths=(S.hpMonths||0)+1;if(S.체력<25)S.hpLow=(S.hpLow||0)+1; // 진단용: 승진 점수가 깎이는 체력으로 버틴 달
  if(S.married)S.가정안정도=Math.max(0,Math.min(100,S.가정안정도+(55-S.가정안정도)*0.007));
 
 }
@@ -5538,7 +5598,7 @@ function egmPromoWhy(toFail,coreOK,target){ // 누락 사유가 매번 같은 �
   "상사는 '조금만 더'라고 했다. 그 조금이 몇 년째인지 세어 보게 된다.",
   "심사에서 밀린 이유가 하나로 정리되지 않는다. 그게 더 오래 남는다."][n%4];}
 function promotion(early){clearInterval(timer);S.screen='promotion';if(early)S.earlyTriedRank=S.rank; // 조기 승진 재굴림 차단: 직급당 1회
- const target=S.rank+1,mAdj=marriagePromoAdj(target),sc=score()+(Math.random()*10-5)+mAdj+(target===6?execRecord()*.4:0);
+ const target=S.rank+1,mAdj=marriagePromoAdj(target),parts=scoreParts(),roll=Math.random()*10-5,sc=score()+roll+mAdj+(target===6?execRecord()*.4:0);
  if(target===6)S.lastExecReview={age:ageNow(),note:marriagePromoNote(target)};
  const coreOK=target<6||execCoreOK();
  const qualified=sc>=threshold[target]&&coreOK;
@@ -5550,6 +5610,9 @@ function promotion(early){clearInterval(timer);S.screen='promotion';if(early)S.e
  const pass=qualified&&Math.random()<toProb; // 라이벌 스칼라 제거: TO 확률만으로 경쟁을 표현한다
  const toFail=qualified&&!pass;
  const age=ageNow();
+ const review={turn:S.turn,age,from:S.rank,target,early:!!early,result:pass?"pass":toFail?"seat":sc<threshold[target]?"score":"core",sc,need:threshold[target],
+  roll,adj:mAdj,chance:toProb,parts,stats:{성과:S.성과,평판:S.평판,체력:S.체력,상사:S.people.boss},w:jobOf(S.job).w||{성과:.28,평판:.22}};
+ S.reviews=(S.reviews||[]).concat(review).slice(-14);
  let body="",btn=`<button class="primary" onclick="advance()">계속하기</button>`;
  if(pass){if(S.yearEvents)S.yearEvents.push(`${ranks[target]} 승진`);if(S.secFastTrack&&target>=5)S.secFastTrack=false;S.rank=target;syncUnit();if(target>=5)S.title=BoardGame.seat();S.inRank=0;S.misses=0;S.execTermFails=0;S.rankSinceTurn=S.turn;S.성과=Math.max(35,S.성과-8);S.people.boss=Math.max(40,S.people.boss-5);
   S.timeline.push(`${age}세 · ${ranks[target]} 승진${early?" (조기 승진)":""}`);S.promoAdvice=null;
@@ -5578,7 +5641,7 @@ function promotion(early){clearInterval(timer);S.screen='promotion';if(early)S.e
  const t=nextTip();syncChrome();
  const _tier=officeTierOf();
  const officeBanner=(pass&&_tier)?`<div class="officebanner"><img src="${TIER_BG[_tier]}" alt="${TIER_LABEL[_tier]} 배경"><span>${TIER_LABEL[_tier]} · ${ranks[target]}</span></div>`:"";
- $("app").innerHTML=head()+(S.lastResultHTML||"")+`<div class="card qcard"><div class="pill">승진 발표일 · ${ranks[target]} 심사</div>${officeBanner}${body}
+ $("app").innerHTML=head()+(S.lastResultHTML||"")+`<div class="card qcard"><div class="pill">승진 발표일 · ${ranks[target]} 심사</div>${officeBanner}${body}${pass?"":reviewHTML(review)}
  ${(()=>{const pool=[0,47,34,20,12,8,20,7,5,4,3][target]||10;const seats=Math.max(1,Math.round(pool*quota[target]));return target<=1?`<p style="font-size:16px"><b>대리 승진은 입사 후 첫 관문이다.</b> 신규 입사자 10명 중 약 3명은 1년을 채우지 못하고 떠난다(사람인 2022년). 이번 심사 후보 약 ${pool}명 중 TO는 약 ${seats}자리로 추정된다(게임 내 추정 룰).</p>`:`<p style="font-size:16px"><b>${ranks[target]}까지 오는 사람은 신입사원의 약 ${topPct[target]}%다.</b> 이번 심사 후보 약 ${pool}명 중 TO는 약 ${seats}자리로 추정된다(게임 내 추정 룰). 현실 기준 임원 도달은 약 0.7%(경총 2014).</p>`})()}
 ${btn}</div>
  ${tipCard(t)}`;drawPx();scrollToQuestion();}
@@ -5810,6 +5873,71 @@ function buildMemoir(kind){
  const memoir={kind,type,turning,people,legacy,later,lastSentence,
   firstChoice:first?{age:first.age,choice:first.choice,q:first.q}:null,age,years};
  S.memoir=memoir;return memoir;}
+/* 커리어 진단: 성향은 '무엇을 골랐나', 원인은 '심사에서 실제로 계산된 점수'다. 둘을 인과로 엮지 않는다. */
+const num1=v=>(Math.round(v*10)/10).toFixed(1),signed=v=>(v>=0?"+":"−")+num1(Math.abs(v));
+// 80까지 올렸을 때 더 받을 점수가 가장 큰 항목
+function reviewLever(v){
+ const st=v.stats,gain=(k,w)=>Math.max(0,80-st[k])*w;
+ return [["성과",gain("성과",v.w.성과)+(st.성과<45?(45-st.성과)*.15:0)],["평판",gain("평판",v.w.평판)],
+  ["체력",gain("체력",.015)+(st.체력<25?(25-st.체력)*.22:0)],["상사 신뢰",gain("상사",.07)]].sort((a,b)=>b[1]-a[1])[0];
+}
+// 스스로 고를 수 없던 조건. 집안과 운은 캐릭터 평균 62와의 차이로 본다.
+function reviewFate(v){return {집안:v.parts.집안-3.1,운:v.parts.운-3.1,"성별·가정 보정":v.adj,"심사 당일 변수":v.roll}}
+function reviewVerdict(v){
+ const fate=Object.values(reviewFate(v)).reduce((a,b)=>a+b,0),lever=reviewLever(v);
+ if(v.result==="seat")return "점수는 넘었지만 자리를 얻지 못했다. 이 점수로 자리를 얻을 확률은 "+Math.round(v.chance*100)+"%였다.";
+ if(v.result==="core")return "종합 점수는 넘었지만 임원 기준인 성과·평판·경력 기록이 모자랐다.";
+ return "가장 부족했던 것은 "+lever[0]+". 80까지 올렸다면 "+num1(lever[1])+"점을 더 받았다. "
+  +(v.sc-fate>=v.need?"고를 수 없던 조건이 평범했다면 넘었을 심사다.":"고를 수 없던 조건이 평범했어도 넘지 못했을 심사다.");
+}
+function reviewHTML(v){
+ return '<div class="reviewbox"><b>'+(v.result==="seat"?"심사 점수 "+num1(v.sc)+"점 · 기준 "+v.need+"점 통과":"심사 점수 "+num1(v.sc)+"점 · 기준 "+v.need+"점")+'</b><p>'+escHtml(reviewVerdict(v))+'</p>'
+  +'<details><summary>점수 내역 보기</summary><p>성과 '+num1(v.parts.성과)+' · 평판 '+num1(v.parts.평판)+' · 정치·매력 '+num1(v.parts.역량)+' · 상사 신뢰 '+num1(v.parts.상사)+' · 체력 '+num1(v.parts.체력)+' · 경력과 사람 '+num1(v.parts.경력)+' · 집안 '+num1(v.parts.집안)+' · 운 '+num1(v.parts.운)+' · 성별·가정 '+signed(v.adj)+' · 심사 당일 '+signed(v.roll)+'</p></details></div>';
+}
+function endingCause(kind){
+ const n=S.totalMiss||0,p="성과 "+Math.round(S.성과)+", 평판 "+Math.round(S.평판);
+ if(kind==="hope")return S.rank<=3?"45세까지 리더가 되지 못하면 희망퇴직 대상이 된다. 성과 45나 평판 42에 못 미치면 42세 이전으로 당겨진다. 떠날 때 "+p+"였다."
+  :"50세까지 부장이 되지 못한 리더는 희망퇴직 대상이 된다. 성과 45나 평판 42에 못 미치면 47세로 당겨진다. 떠날 때 "+p+"였다.";
+ if(kind==="exileRetire")return (S.execFails||0)>=1?"임원 심사를 "+S.execFails+"번 넘지 못했다. 그 뒤 작은 회사로 옮겼고 회사 안의 길은 거기서 끝났다."
+  :(S.hopeDeclines||0)>=2?"희망퇴직을 두 번 거절한 뒤 작은 회사로 옮겨졌다.":"승진이 멈춘 뒤 작은 회사에서 커리어를 마쳤다.";
+ if(kind==="health"||kind==="death")return "큰 병 "+(S.hxIllCount||0)+"회. 쉬지 않고 버틴 선택 "+(S.hxPushCount||0)+"회, 건강 관리 "+(S.healthInvestCount||0)+"회였다.";
+ if(kind==="leave")return n?"승진에서 "+n+"번 밀린 뒤 스스로 떠나기로 했다.":"밀려난 것이 아니라 스스로 떠나기로 했다.";
+ if(kind==="discipline")return "감사에서 문제가 될 선택이 "+(S.auditRisk||0)+"번 쌓였다.";
+ if((kind==="execRetire"||kind==="advisor")&&S.gov?.marks?.length>=2){
+  const a=Math.round(S.gov.marks.slice(-2).reduce((x,y)=>x+y,0)/2);
+  return "최근 두 해 평가 평균은 "+a+"점, 승진 후보 기준은 80점이다."+(a>=80?" 후보에는 올랐지만 자리를 얻지 못했다.":"");
+ }
+ if(kind==="chairman")return "단 한 번의 주주총회에서 과반을 얻었다.";
+ return {retire:"60세까지 자리를 지켰다.",unionLeader:"노조에 들어가 동료의 지지로 위원장에 뽑혔다.",startup:"준비를 쌓아 두었다가 창업을 골랐다.",scout:"경쟁사의 제안을 받아들였다.",fire:"일하지 않아도 될 만큼 자산을 모아 은퇴를 골랐다.",professor:"경력을 들고 강단을 골랐다."}[kind]||"스스로 정한 시점에 회사를 떠났다.";
+}
+// 결정적인 심사 전 3년(심사 기록이 없으면 전체)에서 승진 점수를 가장 많이 움직인 선택
+function choiceEffects(v){
+ const w=v?v.w:jobOf(S.job).w||{성과:.28,평판:.22};
+ const list=(S.choiceLedger||[]).filter(e=>e.d&&(!v||e.turn<=v.turn&&e.turn>=v.turn-36)).map(e=>({e,v:e.d.성과*w.성과+e.d.평판*w.평판})).sort((a,b)=>b.v-a.v);
+ return {up:list[0]?.v>=.3?list[0]:null,down:list.length&&list[list.length-1].v<=-.3?list[list.length-1]:null};
+}
+function diagnosisHTML(kind,t){
+ const v=(S.reviews||[]).filter(x=>x.result!=="pass"&&!x.early).pop(),fx=choiceEffects(v),lever=v&&v.result!=="seat"?reviewLever(v)[0]:null;
+ const axes=t.axes.map(a=>{
+  const all=a.pos+a.neg,left=all?Math.round(a.neg/all*100):50;
+  return '<div class="dxaxis"><span'+(a.dir===a.posLabel?' class="on"':"")+'>'+a.posLabel+'</span><i><em style="left:'+left+'%"></em></i><span'+(a.dir===a.negLabel?' class="on"':"")+'>'+a.negLabel+'</span></div>';
+ }).join("");
+ const pick=(x,label)=>x?'<p><small>'+label+' · 승진 점수 '+signed(x.v)+'</small><br>'+x.e.age+'세, '+escHtml(x.e.choice)+'</p>':"";
+ const fate=v?reviewFate(v):null;
+ const worn=(S.hpLow||0)>=6&&S.hpLow/S.hpMonths>=.1;
+ // 같은 선택을 해도 체력을 지키면 승진이 크게 달라진다(자동 플레이로 확인). 그래서 체력을 가장 먼저 권한다.
+ const next=worn?"체력이 50 아래로 내려가면 바로 ‘건강’ 방침이나 건강 지출로 회복하자. 같은 선택을 해도 체력을 지킨 쪽이 더 높이 올라간다."
+  :lever?"체력은 잘 지켰다. 다음은 "+lever+"다."+(fx.down?" 위의 손해가 된 선택부터 바꿔 보자.":""):"";
+ return '<section class="typecard dx"><small>커리어 진단</small><b>'+escHtml(t.name)+'</b><span>'+escHtml(t.line)+'</span>'+(t.alias?'<span>특별 별칭: '+escHtml(t.alias)+'</span>':"")+axes
+  +'<h2>왜 여기서 끝났나</h2><p>'+escHtml(endingCause(kind))+'</p>'
+  +(worn?'<p>체력 25 미만으로 버틴 기간 '+S.hpLow+'개월. 이때는 승진 점수가 깎이고, 20 아래에서는 성과도 달마다 떨어진다.</p>':"")
+  +(v?'<p><small>마지막으로 막힌 심사</small><br>'+v.age+'세, '+ranks[v.target]+' 심사 '+num1(v.sc)+'점 (기준 '+v.need+'점)<br>'+escHtml(reviewVerdict(v))+'</p>':"")
+  +(fx.up||fx.down?'<h2>결과를 움직인 선택</h2>'+pick(fx.up,"가장 도움이 된 선택")+pick(fx.down,"가장 손해가 된 선택"):"")
+  +'<h2>내가 고를 수 없던 것</h2><p>집안 '+S.배경+' · 운 '+S.운+' <small>(평균 62)</small>'
+  +(fate?'<br>'+Object.entries(fate).map(([k,x])=>k+' '+signed(x)+'점').join(' · '):"")+'</p>'
+  +(next&&!["death","chairman"].includes(kind)?'<h2>다음 생 처방</h2><p>'+escHtml(next)+'</p>':"")
+  +'<small>유형은 자주 고른 방향을 뜻한다. 승진 점수는 유형이 아니라 성과와 평판에서 나온다.</small></section>';
+}
 function memoirHTML(kind,meta){
  const m=buildMemoir(kind),t=m.type,age=m.age;
  const death=kind==="death";
@@ -5845,7 +5973,9 @@ function memoirHTML(kind,meta){
   const alt=e.alts&&e.alts.length?e.alts[0]:null;
   return `<p><b>${e.age}세 — ${escHtml(e.choice)}</b><br>${escHtml(e.q)}${alt?`<br><span class="sub">그때 다른 선택지는 "${escHtml(alt)}"였다. 그쪽을 골랐다면 누구에게 책임과 기회가 남았을까요?</span>`:`<br><span class="sub">그날 다른 길을 골랐다면 무엇이 달라졌을까요?</span>`}</p>`;}).join("")
   :`<p>기록에서 서로 다른 갈림길을 뽑을 만큼의 선택이 쌓이지 않았다. 희소한 기록에서 세 장면을 억지로 채우지 않는다.</p>`;
- const turningShort=m.turning.length?`<ul class="turning">${m.turning.map((e,i)=>`<li><b>${e.age}세</b> — ${escHtml(e.choice)}${!S.originalEnding&&forkAvailable(e)?`<button onclick="replayFrom(${i})">이때로 돌아가기</button>`:""}</li>`).join("")}</ul>`
+ const kept=!S.originalEnding&&S.lifeId?storedRead(LIFE_KEY):null;
+ const nodeOf=e=>kept?.id===S.lifeId&&e.fork?kept.nodes.findIndex(n=>n.id===e.fork.id):-1;
+ const turningShort=m.turning.length?`<ul class="turning">${m.turning.map(e=>`<li><b>${e.age}세</b> — ${escHtml(e.choice)}${nodeOf(e)>=0?`<small>${escHtml(sceneOf(e.q))}</small><small>가지 않은 길 · ${e.alts.map(escHtml).join(" / ")}</small><button onclick="replayFrom(${nodeOf(e)})">이때로 돌아가기</button>`:""}</li>`).join("")}</ul>`
   :`<p>기록에서 뽑을 만한 갈림길이 쌓이지 않았다.</p>`;
  const peopleShort=m.people.length?m.people.slice(0,3).map(p=>`<p class="peopleline"><b>${escHtml(p.name)}</b><small>${escHtml(p.last)}</small>${escHtml(p.text)}</p>`).join("")
   :`<p>이름으로 남은 사람이 적다. 그 사실 자체가 이 판의 기록이다.</p>`;
@@ -5856,12 +5986,12 @@ function memoirHTML(kind,meta){
  <h1>${death?"마지막 출근, 그리고 남은 사람들":"마지막 출근"}</h1>
  <p>${age}세 · ${ranks[S.rank]} · ${m.years>0?m.years+"년 근속":"1년 미만"} · ${escHtml(S.affiliate)}</p>
  <p class="recollection">${escHtml(story[0])}</p>
+ ${diagnosisHTML(kind,t)}
  <details class="recollection" ${S.gov?"open":""}><summary>그날부터 오늘까지 · 나의 회고록</summary>
  ${story.slice(1).map(line=>'<p>'+escHtml(line)+'</p>').join("")}
  <p>${escHtml(m.lastSentence)}</p>
  ${m.legacy.length?'<h2>회사에 남긴 나의 흔적</h2>'+m.legacy.map(x=>'<p>'+escHtml(x)+'</p>').join(""):""}
  </details>
- <div class="typecard"><span style="margin:0;color:#cbbf9f;font-size:13px;font-weight:800">이번 생의 직장인 유형</span><b>${escHtml(t.name)}</b><span>${escHtml(t.line)}</span>${t.alias?`<span>특별 별칭: ${escHtml(t.alias)}</span>`:""}</div>
  <div class="endstats" id="ending-stats">
   <div class="stat"><b>${ranks[S.rank]}</b><span>최종 직급</span></div>
   <div class="stat"><b>${age}세</b><span>종료 나이 · 근속 ${m.years}년</span></div>
@@ -5897,7 +6027,7 @@ function restartSameConditions(){if(S.practice)return BoardGame.practice(S.pract
  createGame(idx);}
 function copyTypeCard(){
  const t=workerType();const e=t.evidence[0];
- const txt=`[이번 생의 직장인 유형]\n${t.name}\n${t.line}${e?`\n기억에 남는 장면: ${e.age}세, "${e.choice}"`:""}\n당신은 어떤 직장인이 될까?`;
+ const txt=`[이번 생의 직장인 유형]\n${t.name}\n${t.line}${e?`\n기억에 남는 장면: ${e.age}세, "${e.choice}"`:""}\n${ranks[S.rank]}, ${ageNow()}세. ${endingCause(S.ended)}\n당신은 어떤 직장인이 될까?`;
  if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>flashToast("유형 카드를 복사했습니다!")).catch(()=>showTextModal(txt));
  else showTextModal(txt);}
 
@@ -5911,12 +6041,9 @@ function ending(kind){clearInterval(timer);clearSave();closeDetail();S.screen='e
  S.history.push({turn:S.turn,age:age,자산:netAssets(),rank:S.rank,성과:Math.round(S.성과),평판:Math.round(S.평판)});
  S.timeline.push(`${age}세 · ${meta.title}`);
  const t=nextTip();
- let _memoir=memoirHTML(kind,meta);
- if(S.originalEnding){
-  const cards=[S.originalEnding,[...endingCard(),S.replayedChoice||"직접 선택 없음"]];
-  _memoir=comparisonHTML(cards)+_memoir;
-  if(!optionalWrite(COMPARE_KEY,cards))_memoir="비교 저장 공간이 부족합니다."+_memoir;
- }
+ buildMemoir(kind); // 결말 카드의 마지막 문장과 갈림길 목록을 먼저 정한다
+ const life=archiveLife();
+ const _memoir=(S.originalEnding?lifeHTML(life):"")+memoirHTML(kind,meta);
  $("app").innerHTML=_memoir+`<div class="card lifecard">
  <details class="memoir" style="border:none;padding:0;background:none"><summary style="font-weight:800;cursor:pointer">상세 통계와 연표 펼치기</summary>
  <div class="pill" style="margin-top:12px">인생 카드 · 통계와 연표</div>
@@ -5926,7 +6053,7 @@ function ending(kind){clearInterval(timer);clearSave();closeDetail();S.screen='e
  ${S.advisorInfo?`<p class="sub"><b>고문 정산</b> 고문 ${S.advisorInfo.years}년 · 연 ${fmtMoney(S.advisorInfo.grossAnnual)} 수준(마지막 연봉의 약 30%) · 세후 수령 합계 ${fmtMoney(S.advisorInfo.netTotal)} (최종 순자산에 포함). 퇴직금은 임원 마지막 급여 기준 세후 ${fmtMoney(S.advisorInfo.severanceNet)}으로 먼저 정산됐다.</p>`:""}
  <p class="sub">${S.gender} · ${S.affiliate} · ${S.job} · ${S.partner?`배우자 ${S.partner.name} (${S.partner.type} 결혼${S.partner.route?" · "+S.partner.route:""})`:S.married?"기혼":"미혼"}${S.kids?` · 자녀 ${S.kids}명`:S.noKids?" · 자녀 없음":""} · 주거 ${S.housingType}${S.loan?` · 대출 ${fmtMoney(S.loan)}`:""}${S.secretary?" · 비서실 경력":""}${S.overseas?" · 해외파견":""}${S.study?" · 해외유학":""}<br>
  직장인 유형: <b>${escHtml(workerType().name)}</b> · 성향: <b>${tendTitle()}</b> (${tendLabel("원칙",S.tend.원칙)} · ${tendLabel("도전",S.tend.도전)} · ${tendLabel("조직",S.tend.조직)})${S.hxIllCount?` · 큰 병 ${S.hxIllCount}회 · 건강 휴직 ${S.hxLeaveCount||0}회`:""}${S.married?` · 가정 안정도 ${Math.round(S.가정안정도)}`:""}${S.selfInvestCount||S.healthInvestCount?` · 자기계발 투자 ${S.selfInvestCount}회 · 건강 관리 누적 ${S.healthInvestCount}회(방침 유지 포함)`:""} · 소속 티어 ${tierLabel[tierOf(S.affiliate)]}${S.battleWins?` · 반박 성공 ${S.battleWins}회`:""}<br>
- 숨은 수치 공개: 집안배경 ${S.배경} · 운 ${S.운}. 승진 판정에 조용히 섞여 있었습니다.<br>
+ 집안 ${S.배경} · 운 ${S.운}<br>
  ${S.lastExecReview?`상무 심사 당시(${S.lastExecReview.age}세) 가정 관련 보정 · ${escHtml(S.lastExecReview.note)}`:"기록된 상무 심사 보정 없음"}</p>
  ${trendChartSVG()}
  <b>연도별 평가 등급</b><div class="timeline">${S.yearGrades.length?S.yearGrades.map(g=>`${g.year}년차(${g.age}세·${g.rank}) ${g.grade}`).join(" · "):"기록 없음"}</div>

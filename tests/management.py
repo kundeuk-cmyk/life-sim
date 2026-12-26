@@ -163,6 +163,9 @@ try:
  p.evaluate("ending('leave')")
  expect('이때로 돌아가기')
  prior=p.evaluate('localStorage.getItem(BoardGame.practiceKey)')
+ # 분기 저장이 이미 진행 중인 일반 커리어를 덮지 않는지 확인한다.
+ p.evaluate("localStorage.setItem(SAVE_KEY,localStorage.getItem(BoardGame.practiceKey))")
+ otherSave=p.evaluate('localStorage.getItem(SAVE_KEY)')
  run('이때로 돌아가기')
  assert initial==p.evaluate(fingerprint)
  p.reload();run('갈림길 이어하기')
@@ -176,6 +179,18 @@ try:
  expect('두 번의 마지막 출근')
  p.reload();expect('두 번의 마지막 출근')
  assert prior==p.evaluate('localStorage.getItem(BoardGame.practiceKey)')
+ assert otherSave==p.evaluate('localStorage.getItem(SAVE_KEY)')
+ expect('응원하며 보내고');expect('연봉 인상 카드로만')
+ p.evaluate("localStorage.removeItem(SAVE_KEY)")
+ p.reload();run('영업')
+ p.evaluate('''Storage.prototype.setItem=new Proxy(Storage.prototype.setItem,{apply(fn,self,args){
+  if(self===sessionStorage)throw new DOMException("test","QuotaExceededError");
+  return Reflect.apply(fn,self,args)
+ }});void 0''')
+ run('모르는')
+ assert p.evaluate("loadGame().S.turn===S.turn && S.turn>0")
+ p.evaluate('clearInterval(timer);S.rank=5;S.성과=1;S.평판=1;S.execFails=0;promotion(false)')
+ expect('주요 원인')
  print('OK',sum(clicked.values()),flush=True)
 finally:
  if errors: print('ERRORS',errors)

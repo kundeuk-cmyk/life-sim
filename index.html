@@ -1628,7 +1628,7 @@ function assetBreakdown(){return `총자산 ${fmtMoney(totalAssets())} (현금 $
 function balanceDraft(stats){
  const keys=["업무","정치","매력","체력","운"],out={...stats};
  let diff=310-keys.reduce((n,k)=>n+out[k],0);
- if(!Number.isFinite(diff)||!Number.isInteger(diff))return stats;
+ if(!Number.isInteger(diff)||keys.some(k=>!Number.isInteger(out[k])||out[k]<35||out[k]>89))return stats;
  while(diff)for(const k of keys){
   const step=Math.sign(diff);
   if(out[k]+step>=35&&out[k]+step<=89){out[k]+=step;diff-=step}
@@ -4040,6 +4040,7 @@ function recordDirectChoice(o){
   alts:(o.alts||[]).filter(x=>x&&x!==o.choice).slice(0,4).map(x=>String(x).slice(0,120)),
   tag:o.tag||"",votes:o.votes,tend:o.tend||{},result:String(o.result||"").slice(0,180),
   eventKey:o.eventKey||String(o.q||"").slice(0,90),swing:o.swing||0};
+ if(S.originalEnding&&!S.replayedChoice)S.replayedChoice=entry.choice;
  S.choiceLedger.push(entry);if(S.choiceLedger.length>500)S.choiceLedger.splice(0,S.choiceLedger.length-500);
  if(!S.firstChoice)S.firstChoice=entry;
  return entry;}
@@ -4352,14 +4353,14 @@ function replayFrom(i){
  const e=S.memoir.turning[i];if(!forkAvailable(e))return flashToast("이 탭에 저장한 갈림길이 없습니다.");
  if(optionalRead(REPLAY_KEY)&&!confirm("진행 중인 갈림길만 교체할까요?"))return;
  const d=JSON.parse(optionalRead(e.fork.key).raw);
- d.S.originalEnding=S.originalEnding||endingCard();
+ d.S.originalEnding=[...endingCard(),e.choice];
  d.S.previousChoice=e.choice;
  if(!optionalWrite(REPLAY_KEY,d))return flashToast("갈림길 저장 공간이 부족합니다.");
  resumeSaved(REPLAY_KEY);
 }
 function comparisonHTML(cards){
  if(!cards)return "";
- return '<section class="card"><h2>두 번의 마지막 출근</h2><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;overflow-wrap:anywhere">'+cards.map((card,i)=>'<div><b>'+(i?"다시 산 삶":"처음 삶")+'</b>'+card.map((x,j)=>'<p><small>'+["마지막 자리","남은 사람","가족","마지막 장면"][j]+'</small><br>'+escHtml(x)+'</p>').join("")+'</div>').join("")+'</div></section>';
+ return '<section class="card" style="background:white;color:#162734"><h2>두 번의 마지막 출근</h2><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;overflow-wrap:anywhere">'+cards.map((card,i)=>'<div><b>'+(i?"다시 산 삶":"처음 삶")+'</b>'+card.map((x,j)=>'<p><small>'+["마지막 자리","남은 사람","가족","마지막 장면","갈림길의 선택"][j]+'</small><br>'+escHtml(x)+'</p>').join("")+'</div>').join("")+'</div></section>';
 }
 const SAVE_KEY="corp_life_sim_v2_monthly";
 function projectDeadlineTurn(){const pr=S&&S.project;if(!pr)return null;
@@ -5069,7 +5070,8 @@ function buildMemoir(kind){
  if(S.memoir&&S.memoir.kind===kind)return S.memoir;
  const type=workerType(),age=ageNow(),years=Math.floor(S.turn/12);
  const first=S.firstChoice;
- const available=(S.choiceLedger||[]).filter(forkAvailable);
+ const ids=new Set((S.forks||[]).map(x=>x.id));
+ const available=(S.choiceLedger||[]).filter(e=>ids.has(e.fork?.id)&&forkAvailable(e));
  const turning=available.length&&!S.originalEnding?available:distinctTurningPoints();
  const people=finalColleagues(kind),legacy=legacyTraces(),later=tenYearsLater(kind);
  const lastSentence=kind==="death"?"동료들이 기억하는 마지막 날이다.":kind==="unionLeader"?"이제는 동료들의 목소리를 대신해서 말을 꺼낼 차례다.":kind==="startup"?"내일은 내 회사의 첫 출근이다.":kind==="professor"?"다음에 출근할 곳은 강의실이다.":S.kids?"퇴사하는 오늘은 아이가 잠들기 전에 집에 돌아가고 싶다."
@@ -5182,7 +5184,7 @@ function ending(kind){clearInterval(timer);clearSave();closeDetail();S.screen='e
  const t=nextTip();
  let _memoir=memoirHTML(kind,meta);
  if(S.originalEnding){
-  const cards=[S.originalEnding,endingCard()];
+  const cards=[S.originalEnding,[...endingCard(),S.replayedChoice||"직접 선택 없음"]];
   _memoir=comparisonHTML(cards)+_memoir;
   if(!optionalWrite(COMPARE_KEY,cards))_memoir="비교 저장 공간이 부족합니다."+_memoir;
  }

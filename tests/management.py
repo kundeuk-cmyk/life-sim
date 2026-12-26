@@ -14,7 +14,13 @@ p.add_init_script("let seed=2026;Math.random=()=>((seed=Math.imul(seed,1664525)+
 p.goto(source.resolve().as_uri())
 assert p.evaluate("Array.from(document.images).every(img=>img.naturalWidth>0)")
 def go(s):
- if s=='trial':p.locator('.trial summary').click();return
+ if s=='trial':
+  assert p.locator('.trial').count()==0
+  return
+ if s in ('인사 상무','사장','회장'):
+  # 공개 메뉴 제거 후 직급별 테스트의 시작 상태만 준비한다.
+  p.evaluate('rank=>BoardGame.practice(rank)',{'인사 상무':6,'사장':9,'회장':10}[s])
+  return
  if s.startswith('>'):p.locator(s[1:]).first.click();return
  if s.isdigit(): p.locator('[data-g="'+s+'"]').click()
  else:p.get_by_role("button",name=re.compile('^'+s)).first.click()
@@ -23,7 +29,7 @@ clicked=Counter()
 def run(path):
  for key in path.split('/'):
   go(key)
-  clicked[key]+=1
+  if key not in ("trial","인사 상무","사장","회장"):clicked[key]+=1
   assert not errors,errors
   assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),key
 def state():
@@ -36,7 +42,7 @@ def reset(label):
 def recap(tag):
  print(tag,sum(clicked.values()),p.evaluate('[S?.rank,S?.gov?.phase,S?.gov?.term,S?.gov?.score,S?.gov?.election?.votes,S?.gov?.final]'),flush=True)
 try:
- run("영업/모르는")
+ run("영업/>.evcard .choice")
  old=p.evaluate("localStorage.getItem(SAVE_KEY)")
  assert p.locator('.resultbanner').first.evaluate("b=>getComputedStyle(b).backgroundColor")!='rgba(0, 0, 0, 0)'
  p.clock.install();run('상세')
@@ -49,7 +55,7 @@ try:
  run('0/1/0/0/0/0')
  assert p.evaluate('S.rank===7')
  recap('직급심사')
- run('저장하고/trial/경영 체험 이어하기')
+ run('저장하고/trial/기존 임원 기록 이어하기')
  recap('복원')
  assert old==p.evaluate('localStorage.getItem(SAVE_KEY)')
  reset("사장");run('0/1/2/0/0')
@@ -67,7 +73,7 @@ try:
  run('2/9/0/0/0')
  expect('부족액 4억');run('계약 재검토/0/차입/0/0/1/독립 감사')
  before=p.evaluate('JSON.stringify(S.gov.election)')
- run('저장하고/trial/경영 체험 이어하기')
+ run('저장하고/trial/기존 임원 기록 이어하기')
  assert before==p.evaluate('JSON.stringify(S.gov.election)')
  run('협상 단계로/독립 감사/표결 확정')
  recap('전면 인수')
@@ -89,7 +95,7 @@ try:
  p.evaluate("S.hxPending='illness'")
  run('1')
  expect('큰 병')
- run('저장하고/trial/경영 체험 이어하기')
+ run('저장하고/trial/기존 임원 기록 이어하기')
  expect('큰 병')
  run('통원 치료')
  expect('결제 승인')
@@ -170,7 +176,7 @@ try:
  assert initial==p.evaluate(fingerprint)
  p.reload();run('갈림길 이어하기')
  assert initial==p.evaluate(fingerprint)
- run('연봉 인상')
+ run('연봉만 보고')
  other=candidate()
  expect('집행 권한을 보장')
  assert a[0]['id']==other[0]['id'] and a[1]==2 and other[1]==-1
@@ -180,14 +186,14 @@ try:
  p.reload();expect('두 번의 마지막 출근')
  assert prior==p.evaluate('localStorage.getItem(BoardGame.practiceKey)')
  assert otherSave==p.evaluate('localStorage.getItem(SAVE_KEY)')
- expect('응원하며 보내고');expect('연봉 인상 카드로만')
+ expect('응원하며 보내고');expect('연봉만 보고')
  p.evaluate("localStorage.removeItem(SAVE_KEY)")
  p.reload();run('영업')
  p.evaluate('''Storage.prototype.setItem=new Proxy(Storage.prototype.setItem,{apply(fn,self,args){
   if(self===sessionStorage)throw new DOMException("test","QuotaExceededError");
   return Reflect.apply(fn,self,args)
  }});void 0''')
- run('모르는')
+ run('>.evcard .choice')
  assert p.evaluate("loadGame().S.turn===S.turn && S.turn>0")
  p.evaluate('clearInterval(timer);S.rank=5;S.성과=1;S.평판=1;S.execFails=0;promotion(false)')
  expect('주요 원인')

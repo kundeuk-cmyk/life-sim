@@ -1624,7 +1624,18 @@ function totalAssets(){return Math.round((S?S.자산:0)+(S?S.deposit||0:0)+(S?S.
 function netAssets(){return totalAssets()-Math.round(S?S.loan||0:0)}
 function assetBreakdown(){return `총자산 ${fmtMoney(totalAssets())} (현금 ${fmtMoney(S.자산)}${S.deposit?` + 전세보증금 ${fmtMoney(S.deposit)}`:""}${S.homeValue?` + 집값 ${fmtMoney(S.homeValue)}`:""}) · 부채 ${fmtMoney(S.loan||0)} · 순자산 ${fmtMoney(netAssets())}`}
 
-function createGame(i,practiceRank=0){const a=draftStats,gender=draftGender;
+// 신규 배분만 합계 310으로 조정한다. 진행 중인 저장의 능력치는 그대로 둔다.
+function balanceDraft(stats){
+ const keys=["업무","정치","매력","체력","운"],out={...stats};
+ let diff=310-keys.reduce((n,k)=>n+out[k],0);
+ if(!Number.isFinite(diff)||!Number.isInteger(diff))return stats;
+ while(diff)for(const k of keys){
+  const step=Math.sign(diff);
+  if(out[k]+step>=35&&out[k]+step<=89){out[k]+=step;diff-=step}
+ }
+ return out;
+}
+function createGame(i,practiceRank=0){const a=balanceDraft(draftStats),gender=draftGender;
  S={gender,startAge:GENDER[gender].startAge,job:jobs[i].name,affiliate:affiliates[0],rank:0,turn:0,inRank:0,misses:0,totalMiss:0,
  성과:30+a.업무*0.35,평판:28+a.정치*0.25+a.매력*0.15,cap성과:45+a.업무*0.55,cap평판:42+a.정치*0.40+a.매력*0.20,매력:a.매력,체력:a.체력,체력기초:a.체력,자산:300,운:a.운,업무:a.업무,정치:a.정치,배경:roll(),
  union:null,married:false,child:false,kids:0,noKids:false,childDue:null,housingType:'월세',loan:0,homeValue:0,deposit:0,lifeCounts:{},lifeLast:{},lifeLastTurn:-99,usedSceneKeys:{},consumeLog:[],stanceStreak:0,lastStanceId:null,earlyTriedRank:-1,yearEndDoneFor:-1,yearStats:null,yearEvents:[],overseas:false,study:false,secretary:false,auditRisk:0,raise:0.03,tipIdx:0,used:{},lastEvent:-1,recent:[],assign:null,notice:null,mood:'work',screen:'event',ended:null,colleagues:genColleagues(jobs[i].name,gender),partner:null,externalDating:null,externalMet:[],awkwardQueue:[],transferCount:0,jobmoveCount:0,romanceTurn:0,
@@ -2048,7 +2059,12 @@ function marriagePromoNote(targetRank){
  return `${sign} · 기혼 안정감·책임감 가점 (노동패널)`;
 }
 // 임원(상무 이상) 문턱: 체력만으로는 못 넘는다. 성과·평판·핵심 경력·팩트 반박 성공이 필요하다.
-function execCoreOK(){return (S.성과+S.평판*0.7+Math.min(6,(S.battleWins||0)*1.5)+((S.secretary||S.secFastTrack||S.overseas||S.study)?5:0))>=104;}
+function execRecord(){
+ const projects=(S.projectHistory||[]).filter(p=>!p.failed&&p.profit>0).length;
+ const coached=(S.choiceLedger||[]).filter(e=>/후배.*(코칭|육성|챙긴다)|코칭한다/.test(e.choice)).length;
+ return Math.min(4,projects*2)+Math.min(3,coached)+Math.min(6,(S.battleWins||0)*2);
+}
+function execCoreOK(){return (S.성과+S.평판*0.7+execRecord()+((S.secretary||S.secFastTrack||S.overseas||S.study)?5:0))>=104;}
 // 조기 승진: 사원은 극단적 고스펙만, 그 외도 +27 수준의 높은 문턱
 function earlyPromoOK(){
  if(S.rank>=6)return false; // 임원은 2년 단위 심사 두 번(총 4년)만. 조기 심사로 기회를 늘리지 않는다
@@ -4438,7 +4454,7 @@ function head(){
 }
 function setSpeed(s){speed=s;document.querySelectorAll(".speed button").forEach((b,i)=>b.classList.toggle("on",i===0?s===0:s>0));const ck=$("clock");if(ck){const remain=Math.max(0,Math.ceil(MONTH_SEC-elapsed));ck.textContent=clockText(remain)}saveGame();}
 function start(reroll){clearInterval(timer);S=null;syncChrome();document.body.classList.remove("playing");
- if(reroll||!draftStats)draftStats={업무:roll(),정치:roll(),매력:roll(),체력:roll(),운:roll()};
+ if(reroll||!draftStats)draftStats=balanceDraft({업무:roll(),정치:roll(),매력:roll(),체력:roll(),운:roll()});
  const a=draftStats,saved=loadGame();
  $("app").innerHTML=(saved&&saved.S?`<div class="card notice"><div class="row"><b>진행 중이던 커리어가 있습니다 (${saved.S.startAge+Math.floor(saved.S.turn/12)}세 · ${saved.S.job} ${ranks[saved.S.rank]})</b><button class="primary" style="width:auto;padding:8px 16px" onclick="resumeSaved()">이어하기</button></div></div>`:"")+`<details class="trial"><summary>임원 경영 체험 · 상무부터 회장까지</summary>
  <p>일반 커리어와 분리된 연습입니다. 연습 기록은 하나만 저장되고 도감에는 남지 않습니다.</p>
@@ -4743,7 +4759,7 @@ function egmPromoWhy(toFail,coreOK,target){ // 누락 사유가 매번 같은 �
   "상사는 '조금만 더'라고 했다. 그 조금이 몇 년째인지 세어 보게 된다.",
   "심사에서 밀린 이유가 하나로 정리되지 않는다. 그게 더 오래 남는다."][n%4];}
 function promotion(early){clearInterval(timer);S.screen='promotion';if(early)S.earlyTriedRank=S.rank; // 조기 승진 재굴림 차단: 직급당 1회
- const target=S.rank+1,mAdj=marriagePromoAdj(target),sc=score()+(Math.random()*10-5)+mAdj;
+ const target=S.rank+1,mAdj=marriagePromoAdj(target),sc=score()+(Math.random()*10-5)+mAdj+(target===6?execRecord()*.4:0);
  const coreOK=target<6||execCoreOK();
  const qualified=sc>=threshold[target]&&coreOK;
  const gq=target>=6?GENDER[S.gender].quotaExec:target===5?GENDER[S.gender].quotaBujang:1;
@@ -4765,7 +4781,7 @@ function promotion(early){clearInterval(timer);S.screen='promotion';if(early)S.e
   S.inRank=early?Math.floor(cycleQ[S.rank]*2/3)+6:(target===6||S.rank>=6)?0:Math.max(0,cycleQ[S.rank]-12); // 임원 심사는 2년 단위: 탈락하면 다음 심사는 2년 뒤
   S.체력=Math.max(10,S.체력-6);
   S.timeline.push(`${age}세 · ${ranks[target]} 승진 누락`);
-  const why=egmPromoWhy(toFail,coreOK,target);
+  const why=target===6?(toFail?"주요 원인 · 심사 기준은 넘었지만 자리를 얻지 못했다. 다음 심사 전 후배에게 업무를 맡기고 코칭해 육성 실적을 쌓자.":!coreOK?"주요 원인 · 성과·평판과 핵심 경력이 부족하다. 다음 프로젝트에서 비용을 줄여 흑자를 남기자.":"주요 원인 · 종합 심사 점수가 부족하다. 다음 보고에서 자료를 확보해 반박에 성공하자.")+" 경력 가점 "+execRecord()+"점.":egmPromoWhy(toFail,coreOK,target);
   if(S.rank>=6&&(S.execTermFails||0)>=2){S.officeGone=true;const at=advisorTerms();body=`<h1>${ranks[S.rank]} 임기 종료, 고문 발령</h1><p class="sub">${why} ${josaRo(ranks[S.rank])} 2년 단위 심사를 두 번 받았고, 4년의 기회는 끝났다. 임원은 본인 의사와 상관없이 회사가 계약을 끝낼 수 있는 직급이다. '계속 도전'은 없다. 회사는 고문 발령을 냈다. 고문은 2년, 급여는 마지막 연봉의 약 30%인 연 ${fmtMoney(at.grossAnnual)} 수준(세후 2년 합계 약 ${fmtMoney(at.netTotal)})이다. 퇴직금은 임원 마지막 급여 기준으로 세후 정산해 받는다.</p>`;btn=`<button class="primary" onclick="acceptAdvisor()">고문 발령을 받아 2년을 보내고 마무리하기</button><button style="width:100%;margin-top:8px" onclick="ending('execRetire')">고문 없이 지금 임원으로 퇴임하기</button>`}
   else if(target===6&&((S.execFails||0)>=2||((S.execFails||0)>=1&&veryPoorPerf()))){
    // 임원 심사 두 번 탈락(성과가 크게 나쁘면 한 번) → 더 이상 남아 있을 수 없다. 작은 회사로 보낸다.

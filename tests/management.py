@@ -1,0 +1,123 @@
+# Run with Python Playwright and Chrome. Optional argument: standalone HTML path.
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import sys,re
+pw=sync_playwright().start()
+b=pw.chromium.launch(channel="chrome")
+p=b.new_page(viewport={'width':390,'height':844})
+p.set_default_timeout(2100)
+errors=[]
+p.on('pageerror',lambda e:errors.append(str(e)))
+p.on('dialog',lambda d:d.accept())
+source=Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).resolve().parents[1]/'index.html'
+p.add_init_script("let seed=2026;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296")
+p.goto(source.resolve().as_uri())
+assert p.evaluate("Array.from(document.images).every(img=>img.naturalWidth>0)")
+def go(s):
+ if s=='trial':p.locator('.trial summary').click();return
+ if s.startswith('>'):p.locator(s[1:]).first.click();return
+ if s.isdigit(): p.locator('[data-g="'+s+'"]').click()
+ else:p.get_by_role("button",name=re.compile('^'+s)).first.click()
+from collections import Counter
+clicked=Counter()
+def run(path):
+ for key in path.split('/'):
+  go(key)
+  clicked[key]+=1
+  assert not errors,errors
+  assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),key
+def state():
+ return p.evaluate('S?.gov?.phase')
+def expect(t):
+ assert t in p.locator('body').inner_text(),(t,p.locator('body').inner_text()[:200])
+def reset(label):
+ p.reload()
+ run('trial/'+label)
+def recap(tag):
+ print(tag,sum(clicked.values()),p.evaluate('[S?.rank,S?.gov?.phase,S?.gov?.term,S?.gov?.score,S?.gov?.election?.votes,S?.gov?.final]'),flush=True)
+try:
+ run("영업/모르는")
+ old=p.evaluate("localStorage.getItem(SAVE_KEY)")
+ assert p.locator('.resultbanner').first.evaluate("b=>getComputedStyle(b).backgroundColor")!='rgba(0, 0, 0, 0)'
+ p.clock.install();run('상세')
+ t=p.evaluate('S.turn');p.clock.fast_forward(50000);assert t==p.evaluate('S.turn')
+ p.reload();run('이어하기');assert p.evaluate('S.turn')==t
+ old=p.evaluate('localStorage.getItem(SAVE_KEY)')
+ reset('인사 상무')
+ run('1/2/0');expect('연간 평가')
+ run('0/1/2/0/0')
+ recap('직급심사')
+ run('저장하고/trial/경영 체험 이어하기')
+ recap('복원')
+ assert old==p.evaluate('localStorage.getItem(SAVE_KEY)')
+ reset("사장");run('0/1/2/0')
+ assert '후보 등록' not in p.locator('body').inner_text()
+ won='연임 성공' in p.locator('body').inner_text()
+ chief=p.evaluate('S.gov.owner')
+ run('0')
+ assert (p.evaluate('S.gov.owner')==chief)==won
+ recap('지지')
+ reset("사장");run('2/1/2/0/후보 등록/소액주주')
+ expect('주주총회');run('표결 확정');recap('경선')
+ reset("회장");run('2/9/0/0/0')
+ expect('부족액 4억');run('계약 재검토/0/차입/0/0/1/독립 감사')
+ before=p.evaluate('JSON.stringify(S.gov.election)')
+ run('저장하고/trial/경영 체험 이어하기')
+ assert before==p.evaluate('JSON.stringify(S.gov.election)')
+ run('협상 단계로/독립 감사/표결 확정')
+ recap('전면 인수')
+ for wide in [360,390,1440]:
+  p.set_viewport_size({'width':wide,'height':850})
+  reset('회장')
+  run('1/0/1/1/1/보유 현금/0/0/0/독립 감사/표결 확정')
+  recap('재선 '+str(wide))
+  assert p.evaluate('S.gov.term===2 && ageNow()===62')
+  run('2/9/0/0/2/보유 현금/0/0/1/후계자에게')
+  expect('인계 1년 후');recap('이양')
+  assert old==p.evaluate('localStorage.getItem(SAVE_KEY)')
+ reset('회장');run('2/0/1/2/3/0/2/0/3/1/1')
+ recap('지명 유보')
+ # Same adverse demand, same financing. Only the second subsidiary changes.
+ results=[]
+ for firm in [0,1]:
+  reset('회장')
+  p.evaluate('Math.random=()=>0.75')
+  run('1/0/1/1/1/보유 현금/0/0/3/1')
+  assert p.evaluate("S.gov.election.seats<5 && S.gov.election.votes===52")
+  run('표결 확정')
+  assert p.evaluate("S.gov.boardBlocked && S.gov.term===2")
+  run(f'1/{firm}/1/1/1')
+  expect('이사회 반대 · 재심')
+  run('0/보유 현금/0/0')
+  results.append(p.evaluate('[S.gov.gain,S.gov.score,S.gov.cash,S.gov.missionOK]'))
+ print('반복 vs 분산',results)
+ assert results[1][0]-results[0][0]==18
+ reset('회장')
+ p.evaluate('Math.random=()=>0.25')
+ run('1/9/1/1/1/보유 현금/0')
+ expect('위약금 8억')
+ run('0/1/후계자에게')
+ expect('양품 75만 개')
+ expect('3년')
+ expect('현장을 믿은 위임형 회장')
+ for health in (False,True):
+  p.reload()
+  p.evaluate('localStorage.removeItem(SAVE_KEY)')
+  p.reload()
+  run('영업')
+  if health:run('>button[onclick*=setStance][onclick*=health]')
+  for i in range(450):
+   state=p.evaluate('[S.screen,S.turn,S.rank,ageNow(),S.ended]')
+   if state[4] or state[2]>=6:break
+   options=p.locator('button:visible:enabled[onclick]')
+   ids=options.evaluate_all("a=>a.map(b=>b.getAttribute('onclick'))")
+   usable=[j for j,v in enumerate(ids) if not re.match('setSpeed|setStance|doLife|openDetail|toggleSound|openDex',v)]
+   idx=next((j for j in usable if 'battleGiveUp' in ids[j]),usable[0])
+   options.nth(idx).click()
+   assert not errors,errors
+  print('일반 커리어',health,i,state)
+  assert state[4] or state[2]>=6
+ print('OK',sum(clicked.values()),flush=True)
+finally:
+ if errors: print('ERRORS',errors)
+ b.close()

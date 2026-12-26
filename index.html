@@ -177,7 +177,7 @@ body.playing .wrap>h1,body.playing .wrap>p.sub{display:none}
 .hud-ongoing{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}.hud-ongoing .pill{font-size:11px;padding:3px 8px;max-width:100%;white-space:normal;line-height:1.35}
 .resultbanner{border-left:4px solid #111;background:#fafafa;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.55}
 .resultbanner.jackpot{border:2px solid #c8921e;border-left:8px solid #c8921e;background:linear-gradient(135deg,#fff8e1,#fff);font-size:16px;box-shadow:0 4px 18px rgba(200,146,30,.25)}
-.resultbanner.quiet{border-left:2px solid #ddd;background:transparent;color:#444;font-size:13.5px;padding:6px 10px}
+.resultbanner.quiet{border-left:2px solid #ddd;background:#fffdf8;color:#24211c;font-size:16px;line-height:1.6;padding:12px 16px}
 .resultbanner .pill{margin-right:4px}.stakes{font-size:12px;color:#8a5a00;font-weight:800;margin-bottom:6px}
 @media(max-width:380px){.stance-btn{font-size:10.5px}.hud-id b{font-size:12.5px}.hud-ctl .speed button{padding:4px 4px;font-size:10px}.hud-stats{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:560px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.gender-row{grid-template-columns:1fr 1fr}.dexgrid{grid-template-columns:1fr}.actiongrid{grid-template-columns:1fr}.actionbtn:last-child{grid-column:auto}.herobox{gap:10px}.herowrap{width:96px;height:124px}.herobox.is-chair .herowrap{width:104px;height:132px}.battle-hero{height:180px}}
@@ -223,11 +223,30 @@ body.tier-chairman .sticky-hud{border-bottom:3px solid #b08a2e}
 .officebanner span{position:absolute;left:12px;bottom:10px;color:#fff;font-weight:900;font-size:17px;text-shadow:0 2px 10px rgba(0,0,0,.75);background:rgba(10,16,30,.55);padding:5px 12px;border-radius:99px}
 @keyframes officeIn{from{transform:scale(1.07);opacity:.35}to{transform:scale(1);opacity:1}}
 @media(max-width:560px){.officebanner{height:150px}}
+.gov{max-width:680px;margin:16px auto;color:#162734;word-break:keep-all;overflow-wrap:anywhere;line-height:1.6}
+.gov header,.gov article,.gov details,.gnotice,.trial{border-radius:18px;padding:20px;margin:12px 0;background:white;border:1px solid #dedbd4}
+.gov header{background:#102e35;color:#fff;border:0}
+.gov h2,.gov h1{margin:6px 0;font-size:clamp(21px,4vw,27px);line-height:1.35}
+.gov small,.trial small{font-size:13px;color:#745124;font-weight:700}
+.gov header small{color:#d1e4e2}
+.gov p{line-height:1.65;color:#374752;font-size:16px}
+.ggrid{display:grid;grid-template-columns:repeat(3,1fr);margin-top:16px;gap:6px}
+.ggrid div{border-top:1px solid #597276;padding-top:8px}
+.ggrid strong{display:block;font-size:19px}
+.gnotice{background:#fff6dd;color:#593c16;font-size:15px}
+.gov button,.trial button{width:100%;margin:6px 0;border-color:#c8d5d3}
+.gov button span{display:block;color:#465d63;margin-top:5px}
+.gov button:hover,.gov button:focus,.trial button:hover{background:#eef8f6;border-color:#156459}
+.gov summary,.trial summary{cursor:pointer;font-weight:bold}
+.grow{display:flex;justify-content:space-between;gap:6px;padding:8px 0;border-top:1px solid #ddd;font-size:14px}
+.grow b{flex-shrink:0}
+@media(max-width:480px){.gov article,.gov header,.gov details{padding:15px}.ggrid strong{font-size:16px}}
 </style></head><body><div id="tierbg"></div><div class="wrap">
 <h1>신입사원부터 회장까지</h1>
 <p class="sub">대기업 신입으로 입사해 60세까지 살아갑니다. 한 판 약 30분, 선택 약 100번. 신입 1,000명 중 임원은 약 7명입니다.</p>
 <div id="app"></div>
 </div>
+<script src="management.js?v=2"></script>
 <script src="assets-embedded.js?v=03a70eae4c"></script>
 <script>if(typeof assetURL!=="function"){var assetURL=function(p){return p;};} // 배포본은 assets-embedded.js가 내장 이미지로 바꿔준다. 로컬은 assets/ 파일 그대로.
 const $=id=>document.getElementById(id);
@@ -820,7 +839,7 @@ const ACTIONS=[
  {id:"prep",icon:"🚀",short:"준비",tip:"커리어 준비도↑ · 이직·창업 문턱 · 성과·체력·지출 소폭↓",name:"이직·창업 준비",desc:"외부 네트워크와 포트폴리오를 쌓는다. ‘커리어 준비도’가 오르고 스카우트·창업·조기 은퇴·교수 전직의 문이 열린다. 이번 달 성과는 잠시 주춤.",fx:{성과:-2,체력:-3,자산:-50}}
 ];
 const ENDINGS={
- chairman:{title:"회장으로 은퇴",emoji:"👑",line:"신입사원에서 회장까지. 1,000명 중 7명도 닿지 못하는 자리, 그 위까지 갔다. 은퇴 후에는 명예회장·고문 제안이 이어졌다.",hint:"사장 다음 자리까지 오르면 열린다."},
+ chairman:{title:"회장으로 은퇴",emoji:"👑",line:"신입사원에서 회장까지. 1,000명 중 7명도 닿지 못하는 자리, 그 위까지 갔다. 은퇴 후에는 명예회장·고문 제안이 이어졌다.",hint:"사장 경선에 출마해 의결권 51표 이상으로 회장에 선임된다."},
  execRetire:{title:"임원으로 명예롭게 퇴임",emoji:"🎖️",line:"임원의 자리에서 물러난다. 고문 제안도 있었지만, 깨끗이 떠나는 길을 택했다.",hint:"임원 직급 심사 두 번 탈락 뒤 고문 없이 퇴임하면 열린다."},
  retire:{title:"정년퇴직",emoji:"🕰️",line:"한 회사에서 커리어를 마쳤다. 대기업 정규직 평균 근속 12.14년보다 훨씬 길게 버텼다.",hint:"60세까지 은퇴하지 않고 자리를 지키면 열린다."},
  advisor:{title:"고문으로 마무리",emoji:"🪑",line:"임원을 지낸 뒤 고문으로 물러난다. 회사에 이름을 남기는 은퇴 경로다.",hint:"임원 직급 심사 두 번 탈락 뒤 고문 발령을 받아들이면 열린다."},
@@ -1150,7 +1169,7 @@ function maybeEvidence(label,chance,src){
 }
 function loadDex(){try{return JSON.parse(localStorage.getItem(DEX_KEY)||"{}")||{}}catch(e){return{}}}
 function dexCount(){const d=loadDex();return ENDING_ORDER.filter(k=>d[k]).length}
-function recordEnding(kind){
+function recordEnding(kind){if(S.practice)return;
  try{const d=loadDex(); if(!d[kind])d[kind]={date:new Date().toISOString().slice(0,10),rank:ranks[S.rank],age:ageNow(),job:S.job,affiliate:S.affiliate,type:(typeof workerType==='function'?workerType().name:null)}; localStorage.setItem(DEX_KEY,JSON.stringify(d));}catch(e){}
 }
 function openDex(){
@@ -1605,7 +1624,7 @@ function totalAssets(){return Math.round((S?S.자산:0)+(S?S.deposit||0:0)+(S?S.
 function netAssets(){return totalAssets()-Math.round(S?S.loan||0:0)}
 function assetBreakdown(){return `총자산 ${fmtMoney(totalAssets())} (현금 ${fmtMoney(S.자산)}${S.deposit?` + 전세보증금 ${fmtMoney(S.deposit)}`:""}${S.homeValue?` + 집값 ${fmtMoney(S.homeValue)}`:""}) · 부채 ${fmtMoney(S.loan||0)} · 순자산 ${fmtMoney(netAssets())}`}
 
-function createGame(i){const a=draftStats,gender=draftGender;
+function createGame(i,practiceRank=0){const a=draftStats,gender=draftGender;
  S={gender,startAge:GENDER[gender].startAge,job:jobs[i].name,affiliate:affiliates[0],rank:0,turn:0,inRank:0,misses:0,totalMiss:0,
  성과:30+a.업무*0.35,평판:28+a.정치*0.25+a.매력*0.15,cap성과:45+a.업무*0.55,cap평판:42+a.정치*0.40+a.매력*0.20,매력:a.매력,체력:a.체력,체력기초:a.체력,자산:300,운:a.운,업무:a.업무,정치:a.정치,배경:roll(),
  union:null,married:false,child:false,kids:0,noKids:false,childDue:null,housingType:'월세',loan:0,homeValue:0,deposit:0,lifeCounts:{},lifeLast:{},lifeLastTurn:-99,usedSceneKeys:{},consumeLog:[],stanceStreak:0,lastStanceId:null,earlyTriedRank:-1,yearEndDoneFor:-1,yearStats:null,yearEvents:[],overseas:false,study:false,secretary:false,auditRisk:0,raise:0.03,tipIdx:0,used:{},lastEvent:-1,recent:[],assign:null,notice:null,mood:'work',screen:'event',ended:null,colleagues:genColleagues(jobs[i].name,gender),partner:null,externalDating:null,externalMet:[],awkwardQueue:[],transferCount:0,jobmoveCount:0,romanceTurn:0,
@@ -1615,7 +1634,12 @@ function createGame(i){const a=draftStats,gender=draftGender;
  choiceLedger:[],firstChoice:null,initialProfile:{gender,job:jobs[i].name,affiliate:affiliates[0],startAge:GENDER[gender].startAge,stats:{...a}},memoir:null,promoAdvice:null,salesChain:null,delegateOffer:false,delegateRecord:null,delegateEvalDone:false,projectHistory:[],rebuttalLog:[],
  log:[`${affiliates[0]} ${jobs[i].name}에 배치됐다. 사원 1년차가 시작됐다.`],
  timeline:[`${GENDER[gender].startAge}세 · ${affiliates[0]} ${jobs[i].name} 사원 입사 (${gender})`]};
- apply(jobs[i].fx,1);migrateState();resetYearStats();S.actionTurn=-1;S.history=[{turn:0,age:S.startAge,자산:Math.round(S.자산),rank:0,성과:Math.round(S.성과),평판:Math.round(S.평판)}];next();}
+ apply(jobs[i].fx,1);migrateState();resetYearStats();S.actionTurn=-1;S.history=[{turn:0,age:S.startAge,자산:Math.round(S.자산),rank:0,성과:Math.round(S.성과),평판:Math.round(S.평판)}];
+ if(practiceRank){
+  S.practice=practiceRank;S.rank=practiceRank;S.startAge=practiceRank===10?59:practiceRank===9?52:44;
+  S.timeline=[S.startAge+"세 · 경영 체험 시작 · "+ranks[S.rank]];S.history[0].age=S.startAge;S.history[0].rank=S.rank;resetYearStats();
+ }
+ next();}
 function growthPotential(){const age=ageNow();if(age<=45)return 1;return Math.max(0.4,1-(age-45)*0.035);} // 45세 정점, 이후 완만히 둔화
 // 월 단위 환산: 분기 시절 효과량을 월 선택 빈도에 맞춰 0.38배로 적용한다(연간 총량은 비슷하게 유지).
 // scale=1이면 일회성 큰 효과(입사·직무 이동 등)를 그대로 적용한다.
@@ -4280,16 +4304,20 @@ function projectDeadlineTurn(){const pr=S&&S.project;if(!pr)return null;
  return pr.deadlineTurn;}
 function projectLeft(){const d=projectDeadlineTurn();return d==null?0:d-S.turn;}
 function projectOverdue(){return !!(S&&S.project&&S.turn>=projectDeadlineTurn());}
-function saveGame(){try{if(S&&!S.ended)localStorage.setItem(SAVE_KEY,JSON.stringify({S,speed,elapsed,ambientShown,battleIdx,battleSel,currentEvent}))}catch(e){}}
-function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);return raw?JSON.parse(raw):null}catch(e){return null}}
-function clearSave(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}}
-function resumeSaved(){const d=loadGame();if(!d||!d.S)return;S=d.S;
+function saveGame(){try{
+ if(S&&!S.ended)localStorage.setItem(S.practice?BoardGame.practiceKey:SAVE_KEY,JSON.stringify({S,speed,elapsed,ambientShown,battleIdx,battleSel,currentEvent}));
+ return true;
+}catch(e){return false}}
+function loadGame(key=SAVE_KEY){try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):null}catch(e){return null}}
+function clearSave(){try{localStorage.removeItem(S.practice?BoardGame.practiceKey:SAVE_KEY)}catch(e){}}
+function resumeSaved(key=SAVE_KEY){const d=loadGame(key);if(!d||!d.S)return;S=d.S;
  // 화면 복원과 다음 달 진행을 분리한다: 사건·속도(멈춤 포함)·경과 시간을 저장된 그대로 되돌리고,
  // 같은 사건을 다시 추첨하거나 월 정산을 중복 실행하지 않는다.
  speed=(d.speed===0?0:(d.speed||1));elapsed=Math.max(0,Math.min(MONTH_SEC,typeof d.elapsed==="number"?d.elapsed:0));
  ambientShown=typeof d.ambientShown==="number"?d.ambientShown:0;
  battleIdx=typeof d.battleIdx==="number"?d.battleIdx:0;battleSel=d.battleSel||null;
  currentEvent=d.currentEvent||null;migrateState();syncChrome();
+ if(S.rank>=6&&!S.exitStage)return BoardGame.enter();
  if(S.screen==="battle"&&currentEvent&&currentEvent.isRebuttal){clearInterval(timer);renderBattle(true);saveGame();return}
  if(S.screen==="event"&&currentEvent&&Array.isArray(currentEvent.c)&&currentEvent.c.length){
   const notice=S.awaitingDirectChoice?`<div class="card notice"><b>시간이 멈춰 있다.</b> 이 결정은 되돌릴 수 없어 무응답으로 확정하지 않는다. 직접 골라야 다음으로 넘어간다.</div>`:"";
@@ -4397,7 +4425,7 @@ function head(){
  return `<div class="sticky-hud" id="hud">
   <div class="hud-r1">
    <img class="hud-av${S.체력<32?" low":""}" src="${avatarSrc()}" alt="현재 캐릭터">
-   <div class="hud-id"><b>${age}세 · ${y}년차 ${ym.month}월</b><span>${ranks[S.rank]} · ${S.job}${S.team&&!S.assign?" "+S.team.name:""} · ${aff}${remA?` · ${S.assign.label} ${remA}개월 남음`:""}</span></div>
+   <div class="hud-id"><b>${age}세 · ${y}년차 ${ym.month}월</b><span>${ranks[S.rank]} · ${S.rank>=5?BoardGame.seat():S.job+(S.team&&!S.assign?" "+S.team.name:"")+" · "+aff}${remA?` · ${S.assign.label} ${remA}개월 남음`:""}</span></div>
    <div class="hud-ctl"><span class="speed">${[[0,"멈춤"],[1,"흐름"]].map(([s,label])=>`<button class="${(s===0?speed===0:speed>0)?"on":""}" onclick="setSpeed(${s})">${label}</button>`).join("")}</span>
     <button class="hud-btn" onclick="openDetail()">상세</button></div>
   </div>
@@ -4409,10 +4437,16 @@ function head(){
  </div>`;
 }
 function setSpeed(s){speed=s;document.querySelectorAll(".speed button").forEach((b,i)=>b.classList.toggle("on",i===0?s===0:s>0));const ck=$("clock");if(ck){const remain=Math.max(0,Math.ceil(MONTH_SEC-elapsed));ck.textContent=clockText(remain)}saveGame();}
-function start(reroll){clearInterval(timer);document.body.classList.remove("playing");
+function start(reroll){clearInterval(timer);S=null;syncChrome();document.body.classList.remove("playing");
  if(reroll||!draftStats)draftStats={업무:roll(),정치:roll(),매력:roll(),체력:roll(),운:roll()};
  const a=draftStats,saved=loadGame();
- $("app").innerHTML=(saved&&saved.S?`<div class="card notice"><div class="row"><b>진행 중이던 커리어가 있습니다 (${saved.S.startAge+Math.floor(saved.S.turn/12)}세 · ${saved.S.job} ${ranks[saved.S.rank]})</b><button class="primary" style="width:auto;padding:8px 16px" onclick="resumeSaved()">이어하기</button></div></div>`:"")+`<div class="card"><b>성별</b>
+ $("app").innerHTML=(saved&&saved.S?`<div class="card notice"><div class="row"><b>진행 중이던 커리어가 있습니다 (${saved.S.startAge+Math.floor(saved.S.turn/12)}세 · ${saved.S.job} ${ranks[saved.S.rank]})</b><button class="primary" style="width:auto;padding:8px 16px" onclick="resumeSaved()">이어하기</button></div></div>`:"")+`<details class="trial"><summary>임원 경영 체험 · 상무부터 회장까지</summary>
+ <p>일반 커리어와 분리된 연습입니다. 연습 기록은 하나만 저장되고 도감에는 남지 않습니다.</p>
+ ${loadGame(BoardGame.practiceKey)?'<button onclick="BoardGame.practice(-1)">경영 체험 이어하기</button>':""}
+ <button onclick="BoardGame.practice(6)">인사 상무 · 이사회 보고</button>
+ <button onclick="BoardGame.practice(9)">사장 · 차기 회장 경선</button>
+ <button onclick="BoardGame.practice(10)">회장 · 그룹 운영과 연임</button></details>
+ <div class="card"><b>성별</b>
  <div class="gender-row">
  <button class="gendercard ${draftGender==="남성"?"on":""}" onclick="draftGender='남성';start(false)"><img src="${assetURL('assets/hero-male.png')}" alt="남성 주인공 일러스트" onerror="this.onerror=null;this.src='assets/hero-male.png?v=20261223'"><b>남성</b><span>28세 입사 · 군 복무 후</span></button>
  <button class="gendercard ${draftGender==="여성"?"on":""}" onclick="draftGender='여성';start(false)"><img src="${assetURL('assets/hero-female.png')}" alt="여성 주인공 일러스트" onerror="this.onerror=null;this.src='assets/hero-female.png?v=20261223'"><b>여성</b><span>26세 입사</span></button>
@@ -4566,6 +4600,7 @@ function gapForTurn(turn,rank){
  return turn<6?0:turn<18?2:(rank>=8?2:3);}
 function advance(){
  if(!S||S.ended)return;
+ if(S.rank>=6&&!S.exitStage)return BoardGame.enter();
  let gap=gapForTurn(S.turn,S.rank);
  const beforeAsset=netAssets(),beforeHp=S.체력;let moved=0;
  while(gap>0&&!isBoundaryMonth()){quietMonth();moved++;gap--;}
@@ -4577,6 +4612,7 @@ function advance(){
  next();}
 function next(){
  closeDetail();
+ if(S.rank>=6&&!S.exitStage)return BoardGame.enter();
  const age=ageNow();
  if(S.assign&&S.turn>=S.assign.until){
   const a=S.assign;S.assign=null;S.affiliate=a.prevAffiliate;S.job=a.prevJob;S.lowTier=tierOf(S.affiliate)===3;S.mood="proud";
@@ -4596,7 +4632,7 @@ function next(){
  // 상시 집중 방침: 이번 분기 몫을 한 번만 자동 적용 (이미 적용된 턴이면 건너뜀)
  applyStanceForTurn();
  syncChrome();
- if(S.rank>=10&&S.inRank>=24)return ending("chairman"); // 회장 24개월
+
  if(age>=60)return ending(S.exitStage?"exileRetire":S.rank>=6?"execRetire":"retire");
  if(S.exitStage===2&&S.turn-S.exitStageTurn>=12)return ending("exileRetire"); // 마지막 배치 1년 뒤 퇴직
  if(S.exitStage===1&&S.turn-S.exitStageTurn>=24){currentEvent=sanitizeEvent(finalPlacementEvent());elapsed=0;ambientShown=0;rememberEvent(currentEvent);S.screen='event';
@@ -4629,7 +4665,7 @@ function next(){
  if(ev.isRebuttal){startRebuttal(ev);return;}
  $("app").innerHTML=head()+(S.notice?`<div class="card notice"><b>${S.notice}</b></div>`:"")+eventScreenHTML(ev);drawPx();S.notice=null;scrollToQuestion();
  clearInterval(timer);timer=setInterval(tick,250);saveGame();}
-function tick(){if(speed===0)return;elapsed+=0.25*speed;
+function tick(){if(speed===0||$("detail"))return;elapsed+=0.25*speed;
  const el=$("prog"),ck=$("clock");if(!el){clearInterval(timer);return}
  el.style.width=Math.min(100,elapsed/MONTH_SEC*100)+"%";
  const remain=Math.max(0,Math.ceil(MONTH_SEC-elapsed));
@@ -4716,11 +4752,11 @@ function promotion(early){clearInterval(timer);S.screen='promotion';if(early)S.e
  const toFail=qualified&&!pass;
  const age=ageNow();
  let body="",btn=`<button class="primary" onclick="advance()">계속하기</button>`;
- if(pass){if(S.yearEvents)S.yearEvents.push(`${ranks[target]} 승진`);if(S.secFastTrack&&target>=5)S.secFastTrack=false;S.rank=target;S.inRank=0;S.misses=0;S.execTermFails=0;S.rankSinceTurn=S.turn;S.성과=Math.max(35,S.성과-8);S.people.boss=Math.max(40,S.people.boss-5);
+ if(pass){if(S.yearEvents)S.yearEvents.push(`${ranks[target]} 승진`);if(S.secFastTrack&&target>=5)S.secFastTrack=false;S.rank=target;if(target>=5)S.title=BoardGame.seat();S.inRank=0;S.misses=0;S.execTermFails=0;S.rankSinceTurn=S.turn;S.성과=Math.max(35,S.성과-8);S.people.boss=Math.max(40,S.people.boss-5);
   S.timeline.push(`${age}세 · ${ranks[target]} 승진${early?" (조기 승진)":""}`);S.promoAdvice=null;
   if(target===1)S.delegateOffer=true; // 첫 승진의 새 권한: 후배에게 맡길 수 있게 된다
-  if(target>=4&&S.teamLeadTurn==null){S.teamLeadTurn=S.turn;S.title="팀장";S.timeline.push(`${age}세 · 팀장 보직 부여 (입사 ${S.turn}개월차)`);} // 직급과 보직을 분리해 기록한다
-  S.mood="cheer";body=`<h1>${ranks[target]} 승진${early?" (조기 승진)":""}</h1><p class="sub">${["발표 명단에 이름이 있다. 단톡방에 축하가 쏟아지고, 동기 중 몇 명은 조용하다.","명단에서 이름을 두 번 확인했다. 축하 전화가 이어지고, 집에 먼저 알렸다.","인사 발령 메일이 왔다. 새 명함이 나오기 전부터 책임이 먼저 왔다.","발표가 나자 팀원들이 먼저 축하했다. 어깨가 무거워지는 기분이었다."][target%4]} 세전 연봉은 ${fmtMoney(currentSalary())} 구간, 세후 월 실수령은 약 ${fmtMoney(monthlyNetPay())}이다. 세금 구간이 올라 인상 체감은 세전 숫자보다 작다.${target===6?" 드디어 임원이다. 신입 1,000명 중 약 7명의 길에 들어섰다. 임원은 계약직이다. 이 직급에서 2년 단위 심사를 두 번, 총 4년 안에 다음 자리로 가지 못하면 고문으로 물러난다.":target>=7&&target<10?" 임원 계약이 새로 시작됐다. 이 직급에서도 심사는 두 번, 총 4년이 상한이다.":target===10?" 회장이다. 신입사원이 여기까지 왔다.":""}</p>`}
+  if(target===4&&S.teamLeadTurn==null){S.teamLeadTurn=S.turn;S.title="팀장";S.timeline.push(`${age}세 · 팀장 보직 부여 (입사 ${S.turn}개월차)`);} // 직급과 보직을 분리해 기록한다
+  S.mood="cheer";body=`<h1>${ranks[target]} 승진${early?" (조기 승진)":""}</h1><p class="sub">${["발표 명단에 이름이 있다. 단톡방에 축하가 쏟아지고, 동기 중 몇 명은 조용하다.","명단에서 이름을 두 번 확인했다. 축하 전화가 이어지고, 집에 먼저 알렸다.","인사 발령 메일이 왔다. 새 명함이 나오기 전부터 책임이 먼저 왔다.","발표가 나자 팀원들이 먼저 축하했다. 어깨가 무거워지는 기분이었다."][target%4]} 세전 연봉은 ${fmtMoney(currentSalary())} 구간, 세후 월 실수령은 약 ${fmtMoney(monthlyNetPay())}이다. 세금 구간이 올라 인상 체감은 세전 숫자보다 작다.${target===6?" 드디어 임원이다. 신입 1,000명 중 약 7명의 길에 들어섰다. 해마다 이사회와 회장에게 보고한다. 2년 단위로 두 번 심사하며 두 해 평균 80점이 승진 기준이다.":target>=7&&target<10?" 임원 계약이 새로 시작됐다. 이 직급에서도 심사는 두 번, 총 4년이 상한이다.":target===10?" 회장이다. 신입사원이 여기까지 왔다.":""}</p>`}
  else{S.mood="sad";if(!early){S.misses++;S.totalMiss++;if(target===6)S.execFails=(S.execFails||0)+1;if(S.rank>=6)S.execTermFails=(S.execTermFails||0)+1;}
   // 부장 임원 심사와 임원 직급 심사는 2년 단위: 탈락하면 다음 심사는 2년 뒤. 그 외 직급은 12개월 뒤 재심사.
   S.inRank=early?Math.floor(cycleQ[S.rank]*2/3)+6:(target===6||S.rank>=6)?0:Math.max(0,cycleQ[S.rank]-12); // 임원 심사는 2년 단위: 탈락하면 다음 심사는 2년 뒤
@@ -4977,6 +5013,26 @@ function memoirHTML(kind,meta){
  const m=buildMemoir(kind),t=m.type,age=m.age;
  const death=kind==="death";
  const story=careerStory(kind);
+ if(S.gov){
+  if(S.practice)story[0]="경영 체험 · "+ranks[S.practice]+"에서 시작해 "+yearsText(Math.floor(S.turn/12))+" 동안의 결정을 돌아본다.";
+  if(S.rank===10)story.push("한빛그룹 회장 "+S.gov.term+"기. "+(S.gov.history.join(" / ")||"차기 선거에 출마하지 않고 임기를 마쳤다."));
+  story.push(...S.timeline.filter(x=>/미션|절감|신규 고객|현금 회수|사장 선임|전면 인수|주총/.test(x)).slice(-4));
+  if(S.gov.performance){
+   const {company,name,goal,actual,deal,delta}=S.gov.performance;
+   story.push(company+" "+name+" 사장에게 "+goal+"을 주문했다. 결과는 "+actual+". "+deal+"의 순효과는 "+delta+"억이었다.");
+  }
+
+  if(S.gov.performance?.delivery)story.push(S.gov.performance.delivery);
+  if(S.rank===10&&S.gov.performance){
+   const g=S.gov, p=g.performance;
+   const style=["현장을 믿은 위임형","본사 주도형","현금 방어형"][g.control];
+   const decision=["사장에게 전권을 줬다.","본사가 집행에 직접 개입했다.","사업을 줄이고 현금을 회수했다."][g.control];
+   const result=p.delivery?.includes("위약금")?"사업 목표와 납품 약속은 서로 달랐다. 다음 사장에게는 두 가지를 함께 묻고 싶다.":g.handoff?(g.heirRecord?.lead?"마지막 미션을 맡았던 사장에게 끝내 내 자리까지 맡겼다.":"마지막 사업을 맡은 사장과 그룹을 이을 사람을 따로 골랐다."):"나를 대신할 사람으로 주주들이 고른 이름은 "+g.names[g.rival]+"이었다.";
+   m.lastSentence="마지막 임기의 나는 "+style+" 회장이었다. "+decision+" "+result;
+   if(S.practice===10){t.name=style+" 회장";t.line="마지막 임기의 위기 대응을 기준으로 본 경영 방식이다. "+decision;t.alias=null}
+  }
+  if(S.gov.handoff)m.later={title:"인계 1년 후",body:S.gov.handoff+" 회장이 첫 사업보고서를 보냈다. "+(S.gov.heirRecord?.lead?(S.gov.missionOK?"직접 맡았던 "+S.gov.performance.company+"의 성과를 다른 계열사로 확대했다.":"본인이 놓쳤던 "+S.gov.performance.goal+"부터 다시 검토했다."):"자신이 맡지 않았던 "+S.gov.performance.company+" 사업부터 독립 검토에 부쳤다.")};
+ }
  const axisHTML=t.axes.map(r=>{
   const pct=r.valid?Math.round(Math.max(r.pos,r.neg)/r.valid*100):0;
   const label=r.dir?`${r.dir} ${Math.max(r.pos,r.neg)}/${r.valid}건`:r.state;
@@ -4995,11 +5051,11 @@ function memoirHTML(kind,meta){
  const rarity=S.rank<=1?`신입 10명 중 약 3명은 1년을 못 채운다. ${m.years}년을 버틴 기록이다.`
   :`신입 1,000명 중 ${ranks[S.rank]}까지 가는 사람은 약 ${Math.max(1,Math.round(topPct[S.rank]*10))}명이다.`;
  return `<div class="card memoir lifecard">${scene()}
- <div class="pill">인생 결과 · ${escHtml(meta.title)}</div>
+ <div class="pill">${S.practice?"경영 체험":"인생 결과"} · ${escHtml(meta.title)}</div>
  <h1>${death?"마지막 출근, 그리고 남은 사람들":"마지막 출근"}</h1>
  <p>${age}세 · ${ranks[S.rank]} · ${m.years>0?m.years+"년 근속":"1년 미만"} · ${escHtml(S.affiliate)}</p>
  <p class="recollection">${escHtml(story[0])}</p>
- <details class="recollection"><summary>그날부터 오늘까지 · 나의 회고록</summary>
+ <details class="recollection" ${S.gov?"open":""}><summary>그날부터 오늘까지 · 나의 회고록</summary>
  ${story.slice(1).map(line=>'<p>'+escHtml(line)+'</p>').join("")}
  <p>${escHtml(m.lastSentence)}</p>
  ${m.legacy.length?'<h2>회사에 남긴 나의 흔적</h2>'+m.legacy.map(x=>'<p>'+escHtml(x)+'</p>').join(""):""}
@@ -5011,7 +5067,8 @@ function memoirHTML(kind,meta){
   <div class="stat"><b>${fmtMoney(netAssets())}</b><span>최종 순자산</span></div>
   <div class="stat"><b>${S.totalMiss}회</b><span>승진 누락</span></div>
  </div>
- <p class="sub">${rarity}</p>
+ <p class="sub">${S.practice?"경영 체험 결과 · 일반 엔딩 도감에는 기록되지 않습니다.":rarity}</p>
+ ${S.gov?.certified?`<div class="memoir-sec"><h2>마지막 선거</h2><p>${escHtml(S.gov.certified.label)}</p></div>`:""}
  <div class="memoir-sec"><h2>인생 갈림길</h2>${turningShort}</div>
  <div class="memoir-sec"><h2>내 사람들</h2><p class="sub">기록에 남은 인연을 바탕으로 그려 본 후일담</p>${peopleShort}</div>
  <div class="memoir-sec"><h2>${escHtml(m.later.title)}</h2><p class="sub">이후의 삶을 상상한 이야기</p><p>${escHtml(m.later.body)}</p></div>
@@ -5032,7 +5089,7 @@ function memoirHTML(kind,meta){
  <button class="primary" style="margin-top:8px" onclick="start(true)">전혀 다른 인생 살아보기</button>
  </div>`;}
 function yearsText(y){return y>0?`${y}년`:"1년이 채 안 되는 시간";}
-function restartSameConditions(){
+function restartSameConditions(){if(S.practice)return BoardGame.practice(S.practice);
  const prof=S.initialProfile||{gender:S.gender,job:S.job,stats:{업무:S.업무,정치:S.정치,매력:S.매력,체력:S.체력기초||S.체력,운:S.운}};
  const idx=Math.max(0,jobs.findIndex(j=>j.name===prof.job));
  draftGender=prof.gender;draftStats={...prof.stats};
@@ -5044,7 +5101,7 @@ function copyTypeCard(){
  else showTextModal(txt);}
 
 function ending(kind){clearInterval(timer);clearSave();closeDetail();S.screen='ending';S.ended=kind;syncChrome();
- const meta=ENDINGS[kind]||{title:kind,line:""};
+ const meta=S.gov?.final?{title:S.gov.final,line:S.gov.final}:ENDINGS[kind]||{title:kind,line:""};
  S.mood=(kind==='chairman'||kind==='execRetire'||kind==='startup')?'cheer':(kind==='retire'||kind==='advisor'||kind==='leave'||kind==='scout'||kind==='fire'||kind==='unionLeader'||kind==='professor')?'proud':'sad';
  const age=ageNow();
  const sev=paySeverance(0); // 모든 퇴직 경로에서 퇴직금(직전 3개월 평균 급여 × 근속, 퇴직소득세 차감)을 받는다

@@ -42,10 +42,16 @@ const BoardGame=(()=>{
   createGame(rank===6?2:0,rank);
  }
  function init(){
-  if(S.gov)return;
+  if(S.gov){
+   const g=S.gov;
+   if(!g.portfolio){g.portfolio={};const p=g.performance;
+    if(p?.firm!=null)g.portfolio[p.firm]={...p,term:g.term-Number(g.phase!=="successor"&&g.phase!=="lobby"&&g.phase!=="vote"&&g.phase!=="tie"),count:1};
+   }
+   return;
+  }
   const people=metChars().filter(c=>c.status==="재직").sort((a,b)=>b.bond-a.bond);
   let names=[...new Set([...people.map(c=>c.name),"김민준","이서윤","박지훈"])].slice(0,3);
-  S.gov={phase:S.rank===10?"policy":S.rank===9?"alliance":"board",year:1,term:1,half:0,score:65,trust:50,
+  S.gov={portfolio:{},phase:S.rank===10?"policy":S.rank===9?"alliance":"board",year:1,term:1,half:0,score:65,trust:50,
    owner:Math.floor(Math.random()*3),market:Math.random()<.5,marks:[],last:"",names,cash:100,debt:0,history:[], mandate:1,loyal:[0,0,0],xp:[0,0,0],rival:1};
   if(S.rank===10&&S.inRank){
    S.gov.last="기존 저장 이전 · 취임 이후 경력은 유지하고 새 3년 임기를 시작한다.";
@@ -73,6 +79,10 @@ const BoardGame=(()=>{
   S.rank=10;S.inRank=0;S.title="한빛그룹 회장";S.rankSinceTurn=S.turn;log("한빛그룹 회장 취임");
   Object.assign(S.gov,{phase:"policy",term:1,half:0});
  }
+ // 금액은 억원. 자체 개발의 후속 비용 18억은 결산 단계에서 별도 차감한다.
+ function returns(boom,policy){
+  return boom?[96,41,48,0]:[42,26,policy===2?49:26,0];
+ }
  function enter(){
   clearInterval(timer);closeDetail();init();S.screen="executive";currentEvent=null;
   const g=S.gov;
@@ -90,8 +100,8 @@ const BoardGame=(()=>{
   const terms=S.rank===10;
   const phase=g.phase;
   const recent=g.last;
-  const prior=g.performance;
-  // 직전 임기에 같은 사업에서 이미 거둔 성과는 다음 예산의 출발점이다.
+  const prior=g.portfolio[g.firm];
+  // 해당 회사의 최근 임기에 같은 사업에서 이미 거둔 성과는 다음 예산의 출발점이다.
   const repeatedGoal=i=>prior?.company===company&&prior.goal===targets[i]&&prior.ok;
   const overlap=i=>i!==3&&prior?.firm===g.firm&&prior.dealIndex===i?18:0;
   const asset=["검사장비","자동화 설비","산업 소프트웨어"][((g.term||1)-1)%3];
@@ -169,7 +179,7 @@ const BoardGame=(()=>{
    if(phase==="firm"){
     ask("사장단 인사 · 중점 계열사","이번 임기에 직접 챙길 계열사를 고른다. 나머지는 기존 사장이 경영한다.");
     body='<details open><summary>계열사 12곳 · 안건 보기</summary><p>해당 회사의 과제와 인사 기록이 다음 임기에도 남습니다.</p></details>';
-    firms().forEach((l,i)=>add(l+(g.ceos?.[i]!=null?" · "+g.names[g.ceos[i]]:""),sectors[i][2]+(prior?.firm===i?" 직전 미션과 투자 방식을 반복하면 효과가 줄어든다.":""),()=>{g.firm=i;move("ceo");return l+" · "+sectors[i][1]}));
+    firms().forEach((l,i)=>add(l+(g.ceos?.[i]!=null?" · "+g.names[g.ceos[i]]:""),sectors[i][2]+(g.portfolio[i]?" 이전 미션과 투자 방식을 반복하면 효과가 줄어든다.":""),()=>{g.firm=i;move("ceo");return l+" · "+sectors[i][1]}));
    }
    if(phase==="ceo"){
     ask(company+" 사장 선임","성과를 내면 후보 본인의 평판도 오른다. 유능한 사장이 다음 선거에서 경쟁자가 될 수 있다.");
@@ -181,14 +191,14 @@ const BoardGame=(()=>{
    if(phase==="mission"){
     ask(person+"에게 내릴 미션",sectors[g.firm][2]+" 18개월 뒤 사장 평가와 주주 지지에 반영된다.");
     if(g.firm===9)body="<p>배터리 셀 납품 계약 · 원가 개선은 수율 90%, 현금 회수는 기존 수율 75%, 증설은 투입량 120만 개를 목표로 한다. 호황에 납품 부족 시 위약금 8억, 불황에 증설 시 유휴비 8억.</p>";
-    targets.forEach((t,i)=>add(t+" · "+[sectors[g.firm][4],"재고·지출 축소",sectors[g.firm][3]][i],person+"의 전문 분야와 "+(i===g.lead?"일치":"다름")+" · 배정 예산 12억"+(repeatedGoal(i)?" · 직전 목표 달성으로 추가 개선 여력 부족, 필요 실행력 +3":""),()=>{
+    targets.forEach((t,i)=>add(t+" · "+[sectors[g.firm][4],"재고·지출 축소",sectors[g.firm][3]][i],person+"의 전문 분야와 "+(i===g.lead?"일치":"다름")+" · 배정 예산 12억"+(repeatedGoal(i)?" · 이전 목표 달성으로 추가 개선 여력 부족, 필요 실행력 +3":""),()=>{
      g.target=i;g.cash-=12;move("deal",6);log(company+" "+person+" · "+t);
      return "미션 확정 · "+t+" / 예산 12억 집행"}));
    }
    if(phase==="deal"){
     const room=g.cash-32;
-    ask("그룹 이사회 · "+asset+" 기업 인수","인수가 48억 + 통합비 12억. 현금 하한과 배당을 빼면 "+room+"억을 쓸 수 있다. "+(g.boardBlocked?"이사회가 반대한다. 대규모 거래는 독립 검토를 수용해야 한다.":"기술과 인력을 함께 확보할 기회다."));
-    const deals=[["전면 인수",60,"독점권 확보 · 수요가 꺾이면 통합 부담"],["공동 투자",28,"공급권 확보 · 이익 분배"],["자체 개발",18,"특허 확보 · 12개월 뒤 개발비 18억 추가"],["철회",0,"현금 보존 · 경쟁사가 기술 선점"]];
+    ask("그룹 이사회 · "+asset+" 기업 인수","인수가 48억 + 통합비 12억. 현금 하한과 배당을 빼면 "+room+"억을 쓸 수 있다. "+(g.boardBlocked?"이사회가 반대한다. 대규모 거래는 독립 검토를 수용해야 한다.":"호황에는 인수 독점권, 불황에는 기술 선도 방침의 자체 개발이 유리하다."));
+    const deals=[["전면 인수",60,"독점권 확보 · 수요가 꺾이면 통합 부담"],["공동 투자",28,"공급권 확보 · 이익 분배"],["자체 개발",18,"특허 확보 · 12개월 뒤 개발비 18억 추가"],["철회",0,"현금 보존 · 호황이면 기회손실로 평가 −12점"]];
     deals.forEach(([l,c,h],i)=>add(l+" · "+c+"억",h+(overlap(i)?" · 같은 계열사에 같은 방식으로 중복 투자, 회수액 −18억":""),()=>{
      g.deal=i;g.price=c;g.capex=c;g.dealName=l;
      move(g.boardBlocked&&i<2?"objection":"fund");return l+" 협상안 · 아직 현금이 나가지 않았다."}));
@@ -225,7 +235,7 @@ const BoardGame=(()=>{
     const skill=(fit?2:0)+(g.loyal[g.lead]>=2?1:0)+(g.market?1:0)+(g.control===0?1:g.control===1?2:g.target===1?2:0)+(g.policy===[3,1,0][g.target]?1:0);
     const ok=skill>=need;
     const actual=[Math.max(0,12+3*(skill-need))+"% 절감",Math.max(0,20+4*(skill-need))+"억 회수",Math.max(0,3+skill-need)+"곳 확보"][g.target];
-    const proceeds=(g.market?[86,41,48,0]:[42,26,26,0])[g.deal]+(g.policy===2&&g.deal!==3?6:0)+(g.policy===3&&g.deal===0?5:0)-overlap(g.deal);
+    const proceeds=returns(g.market,g.policy)[g.deal]-overlap(g.deal);
     const extra=g.deal===2?18:0;
     const delta=proceeds-g.price-extra;
     let delivery="",cost=0;
@@ -241,8 +251,9 @@ const BoardGame=(()=>{
     ["사장에게 공과 책임을 돌린다","그룹 공동 성과로 발표한다"].forEach((l,i)=>add(l,i?"본사 통제 유지 · 사장 신뢰 하락":"사장의 평판과 후계 경쟁력에 직접 반영",()=>{
      g.gain=delta;g.missionOK=ok;g.cash+=proceeds-extra+(ok?32:12)-g.debt-cost;g.debt=0;
      g.xp[g.lead]+=ok?(i?1:3):-1;g.loyal[g.lead]+=i?-1:1;
-     g.score=cap(60+delta-cost+(ok?18:-5)+(g.cash>=50?8:-8)-(g.emergency?15:0));g.emergency=false;
-     g.performance={delivery,company,firm:g.firm,dealIndex:g.deal,ok,name:person,goal:targets[g.target],actual,delta,deal:g.dealName};
+     g.score=cap(60+delta-cost-(g.market&&g.deal===3?12:0)+(ok?18:-5)+(g.cash>=50?8:-8)-(g.emergency?15:0));g.emergency=false;
+     g.performance={term:g.term,count:(prior?.count||0)+1,delivery,company,firm:g.firm,dealIndex:g.deal,ok,name:person,goal:targets[g.target],actual,delta,deal:g.dealName};
+     g.portfolio[g.firm]=g.performance;
      if(g.cash<32){const rescue=Math.max(20,32-g.cash);g.cash+=rescue;g.score=cap(g.score-15);g.dividend=false;log("긴급 증자 "+rescue+"억 · 배당 신뢰 하락")}
      S.성과=g.score;log(company+" "+targets[g.target]+" "+(ok?"달성":"미달")+" · "+g.dealName+" "+delta+"억");
      move("successor",6);return "경영 평가 "+g.score+"점 · 차입금 상환 완료"}));
@@ -259,10 +270,10 @@ const BoardGame=(()=>{
    ask("주총 전 마지막 협상","상대 후보 · "+(terms?g.names[g.rival]:boss)+" / 경영 평가 "+g.score+"점. 이사회 추천은 5석, 비추천 출마는 공동 발의 15표, 당선은 51표가 필요하다.");
    function forecast(i){
     const challenger=terms?Math.max(0,g.xp[g.rival]-Math.max(0,g.loyal[g.rival])):0;
-    const pressure=terms?Math.min(4,Math.floor(challenger/2)+Number(g.term>=3&&!g.heir)):0;
+    const pressure=terms?Math.floor(challenger/2)+Math.floor((g.term-1)/2)+Number(g.term>=3&&!g.heir):0;
     const seats=Math.max(0,Math.min(9,2+Number(g.score>=70)+Number(g.score>=85)+Number(g.heir||!terms&&g.trust>=65)+Number(i===0)+Number(g.audit)-Number(terms&&!g.heir&&g.term>=2)-pressure));
-    const yes=[terms?g.heir&&g.score>=65:g.trust>=60&&g.path===1,
-      g.score>=70&&g.cash>=45,(g.gain>0||g.policy===0&&g.score>=65)&&pressure<4,
+    const yes=[terms?g.heir&&g.score>=65&&pressure<4:g.trust>=60&&g.path===1,
+      g.score>=70+(terms?2*(g.term-1):0)&&g.cash>=45,(g.gain>0||g.policy===0&&g.score>=65)&&pressure<4,
       g.dividend!==false&&g.cash>=55&&g.term<4||g.dividend!==false&&g.cash>=90,(g.missionOK||g.policy===3)&&pressure<3,
       g.audit||i===0||i===2||!terms&&g.path===2,i===1||g.score>=85&&pressure<1||i===2];
     const votes=voters.reduce((v,x,j)=>v+(yes[j]?x[1]:0),0);
@@ -288,7 +299,7 @@ const BoardGame=(()=>{
   if(phase==="vote"){
    const r=g.election;
    ask("주주총회 · "+(terms?g.term+1+"기 도전":"회장 선임"),"이사회 "+r.seats+" 대 "+(9-r.seats)+" · "+(r.seats>=5?"추천":r.valid?"주주 공동 발의로 출마 가능":"추천과 공동 발의 모두 부족")+" / 의결권 "+r.votes+" 대 "+(100-r.votes));
-   const reasons=[terms?"후계 지명·평가 65":"합의 승계·신뢰 60","현금 45억·평가 70","투자 수익·성장","배당·현금 "+(g.term<4?55:90)+"억","미션·고용","독립 검증","설명회·우수 평가"];
+   const reasons=[terms?"후계 지명·평가 65":"합의 승계·신뢰 60","현금 45억·평가 "+(70+(terms?2*(g.term-1):0)),"투자 수익·성장","배당·현금 "+(g.term<4?55:90)+"억","미션·고용","독립 검증","설명회·우수 평가"];
    body=voters.map(([name,v],i)=>'<div class="grow"><span>'+name+' '+v+'% · '+reasons[i]+'</span><b>'+(r.yes[i]?"지지":"반대")+'</b></div>').join("");
    add("협상 단계로 돌아가기","표결하기 전 공약과 지지 조건을 다시 확인한다.",()=>{
     if(g.lobby===2)g.cash+=10;
@@ -342,5 +353,5 @@ const BoardGame=(()=>{
   });
   if(!saveGame())$("app").insertAdjacentHTML("afterbegin",'<div role="alert" class="gnotice">저장 공간이 부족하거나 사용이 차단됐습니다. 지금 나가면 기록이 사라질 수 있습니다.</div>');window.scrollTo(0,0);
  }
- return {practice,practiceKey,enter,home,seat};
+ return {returns,practice,practiceKey,enter,home,seat};
 })();

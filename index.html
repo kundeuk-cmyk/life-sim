@@ -199,6 +199,10 @@ body.tier-chairman .sticky-hud{border-bottom:3px solid #b08a2e}
 .memoir .typecard b{font-size:24px;display:block;line-height:1.3}
 .memoir .typecard span{color:#e8e2d2;line-height:1.6;display:block;margin-top:6px}
 .memoir{overflow:hidden;overflow-wrap:break-word;word-break:keep-all}
+.memoir .recollection{font-size:16px;line-height:1.8;word-break:keep-all}
+.memoir details.recollection{background:#faf7ef;border-radius:14px;padding:12px 14px;margin:12px 0}
+.memoir summary{cursor:pointer;font-weight:700}
+.memoir .peopleline small{display:block;color:#705e43;margin:6px 0;line-height:1.55}
 .memoir-sec{display:block;border-top:1px solid #e8e2d2;padding-top:4px;margin-top:18px}
 .memoir-sec h2{margin-top:14px}
 .memoir .endstats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
@@ -3441,6 +3445,14 @@ function interactionEvent(){
  const mp=myPeople();
  const kind=["help","favor","dinner","leave","crisis","eval"][((S.bondStats.interactions||1)-1)%6]; // 부탁(짐)이 6번째라 한 판에 한 번도 안 나왔다
  let c=null;
+ // 지난 마감 때 함께 남았던 사람이 다음 마감에 약속을 되돌려 준다.
+ const ally=kind==="dinner"&&known.find(x=>x.id!==S.bossId&&x.bond>0&&
+  (x.ledger||[]).some(v=>v.includes("내 일정을 미루고 함께 마감"))&&
+  !(S.choiceLedger||[]).some(e=>e.eventKey==="returnHelp:"+x.id));
+ if(ally)return {memoKey:"returnHelp:"+ally.id,q:`[내 사람 · 돌아온 도움] ${josa(ally.name,"이/가")} 마감 직전 빈 회의실로 들어왔다. “저번에 제 일 때문에 늦게까지 남으셨죠? 제가 검토하면 오늘 끝낼 수 있어요. 대신 보고서에 제 이름도 넣어 주세요.” 발표자는 한 명뿐이다.`,
+  c:[["공동 작성으로 올리고 발표를 맡긴다",{평판:6,성과:-3,체력:5},"두 이름이 나란히 찍혔다. 발표가 끝나자 질문은 동료에게 쏟아졌다.",{peer:6},`bond:${ally.id}:9:help`,{조직:7,도전:5}],
+     ["함께 검토하고 내가 발표한다",{평판:3,성과:4,체력:-2},"두 사람의 이름으로 보고했다. 발표는 내 몫이었다.",null,`bond:${ally.id}:3:help`,{조직:3}],
+     ["혼자 끝내고 단독으로 보고한다",{성과:7,체력:-8},"발표는 무사히 끝났다. 빈 회의실에 내 커피 한 잔만 남아 있었다.",{boss:4},`bond:${ally.id}:-3:help`,{조직:-6,도전:-4}]]};
  if(kind==="crisis"&&mp.length)c=mp[Math.floor(Math.random()*mp.length)];
  else if(kind==="eval"&&boss)c=boss;
  else if(team.length&&Math.random()<0.85)c=team.slice().sort((a,b)=>b.bond-a.bond)[Math.floor(Math.random()*Math.min(3,team.length))];
@@ -3986,7 +3998,7 @@ function recordDirectChoice(o){
  const entry={turn:S.turn,age:ageNow(),rank:ranks[S.rank],affiliate:S.affiliate,team:S.team?S.team.name:null,
   q:String(o.q||"").slice(0,180),choice:String(o.choice).slice(0,140),
   alts:(o.alts||[]).filter(x=>x&&x!==o.choice).slice(0,4).map(x=>String(x).slice(0,120)),
-  tag:o.tag||"",tend:o.tend||{},result:String(o.result||"").slice(0,180),
+  tag:o.tag||"",votes:o.votes,tend:o.tend||{},result:String(o.result||"").slice(0,180),
   eventKey:o.eventKey||String(o.q||"").slice(0,90),swing:o.swing||0};
  S.choiceLedger.push(entry);if(S.choiceLedger.length>500)S.choiceLedger.splice(0,S.choiceLedger.length-500);
  if(!S.firstChoice)S.firstChoice=entry;
@@ -4005,7 +4017,7 @@ function choose(i,auto){const ev=currentEvent;
  let oc=null,resText=c[2],fxUse=c[1],pxUse=c[3],trumpRes=null;
  const rawTag=typeof c[4]==="string"?c[4]:"";
  const [tagName,tagArg]=rawTag.includes(":")?[rawTag.slice(0,rawTag.indexOf(":")),rawTag.slice(rawTag.indexOf(":")+1)]:[rawTag,""];
- const _ledgerEntry=!auto?recordDirectChoice({q:ev.q,choice:c[0],alts:(ev.c||[]).filter(Boolean).map(x=>x[0]),tag:rawTag,tend:c[5]||inferTend(c),result:c[2],eventKey:eventKeyOf(ev),swing:tagName==="ending"?22:tagName==="rebuttal"?16:0}):null;
+ const _ledgerEntry=!auto?recordDirectChoice({q:ev.q,choice:c[0],alts:(ev.c||[]).filter(Boolean).map(x=>x[0]),tag:rawTag,votes:memoirVotes(ev,c),tend:c[5]||inferTend(c),result:c[2],eventKey:ev.memoKey||eventKeyOf(ev),swing:tagName==="ending"?22:tagName==="rebuttal"?16:0}):null;
  if(!auto&&tagName==="trump"){
   trumpRes=resolveTrump(ev,tagArg);
   fxUse=trumpRes.fx;pxUse=trumpRes.px;resText=trumpRes.text;oc={score:trumpRes.score,grade:trumpRes.grade};
@@ -4665,7 +4677,7 @@ function stayAtHQ(){if(S.rank>=6)return; // 임원은 '계속 도전'으로 버�
 function promoReact(kind){
  const labels={ask:"상사에게 부족한 점을 구체적으로 묻는다",quiet:"조용히 다음 과제로 증명한다",prep:"밖의 선택지도 준비하기 시작한다"};
  recordDirectChoice({q:"승진 누락 다음 날, 어떻게 반응할 것인가",choice:labels[kind],alts:Object.values(labels),tag:"promoReact:"+kind,
-  tend:kind==="ask"?{원칙:6}:kind==="quiet"?{도전:5}:{도전:7},result:"",eventKey:"promoReact",swing:10});
+  votes:kind==="prep"?{도전:1}:kind==="quiet"?{도전:-1}:{},tend:kind==="ask"?{원칙:6}:kind==="quiet"?{도전:5}:{도전:7},result:"",eventKey:"promoReact",swing:10});
  if(kind==="ask"){apply({평판:4,성과:3,체력:-3},0.8);
   const target=S.rank+1;
   const advice=S.성과<S.평판?`개인 기록보다 성과 숫자가 약하다. 다음 심사(${ranks[target]})에는 성과 ${Math.round(S.성과)}를 끌어올린 사례를 가져와라. 심사는 성과·평판을 함께 본다.`
@@ -4741,7 +4753,7 @@ ${btn}</div>
    기록에 없는 인과·업적은 사실로 쓰지 않는다. 기록 이후 후일담은 가상임을 표시한다.
    ============================================================ */
 const WORKER_TYPES={
- "원칙·도전·팀":{name:"원칙을 지킨 실무형 리더",line:"어려운 문제를 먼저 꺼냈고, 동료와 함께 해결했다.",kept:"함께 일하는 사람이 사실대로 말할 수 있는 여지",cost:"부탁을 거절한 뒤 한동안 식어 버린 동료와의 관계",next:"다른 사람에게 결정권까지 넘겼다면 어떤 팀을 만들었을까요?"},
+ "원칙·도전·팀":{name:"원칙을 지킨 실무형 리더",line:"어려운 문제를 먼저 꺼냈고, 동료와 함께 해결했다.",kept:"함께 일하는 사람이 사실대로 말할 수 있는 여지",cost:"거절한 이유를 설명할 기회를 놓치면 동료와 멀어질 수 있다",next:"다른 사람에게 결정권까지 넘겼다면 어떤 팀을 만들었을까요?"},
  "원칙·도전·독립":{name:"소신파 개척자",line:"혼자 책임져야 할 때도 틀린 결정을 바로잡았다.",kept:"자기 기준과 맡은 일의 완성도",cost:"혼자 버티는 동안 닳은 체력과 멀어진 사람들",next:"기준을 지키면서도 사람을 끌어들였다면 무엇이 달라졌을까요?"},
  "원칙·안정·팀":{name:"동료가 믿는 버팀목",line:"기준을 지켜 팀이 같은 실수를 반복하지 않게 했다.",kept:"팀이 다시 기대는 기준과 신뢰",cost:"새 기회를 앞에 두고 한발 늦었던 순간들",next:"안정 위에 한 번 더 도전했다면 어디까지 갔을까요?"},
  "원칙·안정·독립":{name:"기준이 분명한 전문가",line:"맡은 일의 완성도와 자신의 경계를 지켰다.",kept:"전문성과 삶의 경계",cost:"조직의 중심에서 한 걸음 비켜 있었던 시간",next:"전문성을 조직의 결정으로 바꿨다면 어떤 자리가 열렸을까요?"},
@@ -4756,7 +4768,7 @@ function workerType(){
  const result=axes.map(ax=>{
   let pos=0,neg=0;const posEv=[],negEv=[];
   for(const e of ledger){
-   const v=e.tend[ax.key];if(!v)continue;
+   const v=(e.votes||e.tend)[ax.key];if(!v)continue;
    const ck=ax.key+"|"+(e.eventKey||e.q);counts[ck]=(counts[ck]||0)+1;if(counts[ck]>2)continue;
    if(v>0){pos++;posEv.push(e)}else{neg++;negEv.push(e)}}
   const valid=pos+neg,ratio=valid?Math.max(pos,neg)/valid:0;
@@ -4767,12 +4779,16 @@ function workerType(){
  let name,line,kept,cost,nextQ,combo=null;
  if(dirs.every(Boolean)){combo=dirs.join("·");const t=WORKER_TYPES[combo];name=t.name;line=t.line;kept=t.kept;cost=t.cost;nextQ=t.next;}
  else{
-  const phrases={"원칙":"원칙을 중시한","실리":"실리를 따진","도전":"도전을 택한","안정":"안정을 지킨","팀":"팀과 함께한","독립":"자기 기준을 지킨"};
+  const phrases={원칙:"소신파",실리:"실속파",도전:"개척자",안정:"안전지킴이",팀:"동반자",독립:"독립파"};
+  const pairs={"원칙·도전":"소신을 밀고 나간 개척자","원칙·안정":"기본에 충실한 실무자","실리·도전":"기회를 읽는 승부사","실리·안정":"손익에 밝은 현실파",
+   "원칙·팀":"동료와 기준을 지킨 사람","원칙·독립":"자기 기준이 뚜렷한 소신파","실리·팀":"팀의 실속을 챙긴 조율자","실리·독립":"스스로 길을 찾은 실속파",
+   "도전·팀":"동료와 길을 연 개척자","도전·독립":"홀로 뛰어든 도전자","안정·팀":"팀의 든든한 버팀목","안정·독립":"자기 속도를 지킨 실무자"};
   const confirmed=dirs.filter(Boolean);
-  name=confirmed.length?confirmed.map(d=>phrases[d]).join(" · ")+" 직장인":"아직 드러나지 않은 직장인";
-  line=confirmed.length?"확인된 성향만으로 붙인 이름이다. 나머지 축은 접전이거나 기록이 부족했다.":"선택 기록이 적거나 축이 접전이라 한 단어로 묶지 않았다. 첫 선택 한 장면이 이 판의 이름 대신 남는다.";
-  kept=confirmed.length?"기록으로 확인되는 판단 방식":"아직 이름 붙지 않은 가능성";
-  cost="한 단어로 설명되지 않는 인생의 나머지";
+  name=pairs[confirmed.join("·")]||phrases[confirmed[0]]||"여러 길을 걸어 본 직장인";
+  const values={원칙:"흔들리지 않는 기준",실리:"눈앞의 실익",도전:"새로운 기회",안정:"예측할 수 있는 내일",팀:"함께 일하는 사람들",독립:"스스로 결정할 여지"};
+  kept=confirmed.map(d=>values[d]).join(" · ");
+  line=kept?"갈림길에서 자주 선택한 것 — "+kept:"아직 한 가지 유형으로 묶기에는 선택이 다양하거나 기록이 짧다.";
+  cost="";
   nextQ="다음 판에서는 어떤 선택을 반복해 보고 싶나요?";}
  // 근거 장면: 확정 축 방향과 맞는 선택을 서로 다른 사건에서 최대 3개, 예외 1개
  const evidence=[],seenEv=new Set();
@@ -4783,7 +4799,9 @@ function workerType(){
  for(const r of result){if(!r.dir)continue;const pool=r.dir===r.posLabel?r.negEv:r.posEv;
   const cand=pool.slice().sort((a,b)=>turningScore(b)-turningScore(a))[0];
   if(cand&&(!exception||(cand.swing||0)>(exception.swing||0)))exception=cand;}
- const alias=(S.rank>=10)?"회장까지 간 사람":(S.battleWins||0)>=4?"조직의 해결사":(S.rank===5&&(S.totalMiss||0)>=2)?"만년 2인자"
+ if(combo==="원칙·도전·팀"&&S.rank<4)name="소신 있게 나서는 동료";
+ if(combo==="원칙·도전·팀"&&S.rank>=4)line="먼저 문제를 꺼내고 팀과 함께 해법을 찾는 편이다.";
+ const alias=S.ended==="death"?null:(S.rank>=10)?"회장까지 간 사람":(S.battleWins||0)>=4?"조직의 해결사":(S.rank===5&&(S.totalMiss||0)>=2)?"만년 2인자"
   :netAssets()>=100000?"조용히 부자가 된 직장인":(S.rank>=4&&myPeople().length>=5)?"부하들이 기억하는 상사"
   :((S.hxIllCount||0)>=1&&S.rank>=5)?"끝까지 살아남은 생존자":null;
  return{name,line,kept,cost,nextQ,combo,axes:result,evidence:evidence.slice(0,3),exception,alias};}
@@ -4813,58 +4831,143 @@ function distinctTurningPoints(){
  // 부족하면 연표의 큰 사건으로 채우지 않고, 기록이 있는 만큼만 보여준다(억지로 세 장면을 만들지 않는다)
  return pool.sort((a,b)=>a.turn-b.turn);}
 function seededPick(arr,seedStr){let h=0;for(const ch of String(seedStr))h=(h*31+ch.charCodeAt(0))>>>0;return arr[h%arr.length];}
-function peopleAfterStories(){
- const met=metChars().slice();
+// 엔딩 전용 기록. 플레이 중 능력치와 승진 계산은 변경하지 않는다.
+function memoirVotes(ev, selected){
+ const tag=(selected[4]||"").split(":");
+ if(tag[0]==="delegate")return ({full:{조직:1,도전:1},self:{조직:-1,도전:-1},split:{}})[tag[1]]||{};
+ if(tag[0]==="salesChain")return ({pull:{도전:1},discount:{원칙:-1},report:{원칙:1}})[tag[1]]||{};
+ if(tag[0]==="projectStart")return {도전:tag.at(-1)==="core"?1:-1};
+ if(tag[0]==="projectEnd")return tag[1]==="honest"?{}:{조직:tag[1]==="share"?1:-1};
+ if(tag[0]==="rebuttal")return {}; // 증거 정답 여부로 성향을 평가하지 않는다
+
+ const choices=(ev.c||[]).filter(Boolean);
+ const votes=choices.map(c=>c[5]||inferTend(c));
+ const result={};
+ for(const k of ["원칙","도전","조직"]){
+  const values=votes.map(t=>t[k]||0),lo=Math.min(...values),hi=Math.max(...values);
+  // 한쪽 성향만 점수가 붙은 문항에서 중립을 반대 성향으로 추정하지 않는다.
+  if(lo<0&&hi>0)result[k]=Math.sign(values[choices.indexOf(selected)]||0);
+ }
+ return result;
+}
+function finalColleagues(kind){
+ const met=metChars().filter(c=>c.ledger?.length);
  const out=[],used=new Set();
- const add=(c,text)=>{if(c&&!used.has(c.name)){used.add(c.name);out.push({name:c.name,text,last:(c.ledger&&c.ledger.length)?c.ledger[c.ledger.length-1]:"함께 일한 기록이 남아 있다"});}};
- const closest=met.slice().sort((a,b)=>b.bond-a.bond)[0];
- if(closest)add(closest,closest.bond>=30?"당신이 떠난 뒤에도 연락이 이어지는 사람이다. 회사 밖에서도 인연이 남았다."
-  :"가장 가까운 동료였지만, 퇴직 뒤의 거리는 아직 정해지지 않았다.");
- const distant=met.slice().sort((a,b)=>a.bond-b.bond)[0];
- if(distant&&distant.bond<0)add(distant,"관계가 끝내 회복되지 않은 채 남았다. 그 거리도 이 커리어의 일부다.");
- const leaveOne=met.find(c=>(c.ledger||[]).some(x=>/이직|떠났|응원/.test(x)));
- if(leaveOne)add(leaveOne,"조직 밖으로 나간 뒤에도 이름이 다시 거론되는 사람이다. 붙잡지 않은 선택이 어떤 인연으로 돌아올지는 아직 모른다.");
- if(S.partner&&!used.has(S.partner.name))out.push({name:S.partner.name,text:S.kids?"회사 밖의 인생을 함께 꾸리는 사람이다. 퇴직 뒤의 시간표는 이제 둘이 다시 짠다.":"회사 밖의 인생을 함께 꾸리는 사람이다.",last:"배우자"});
- const unexpected=met.filter(c=>!used.has(c.name)).sort((a,b)=>(b.helped+b.hurt)-(a.helped+a.hurt))[0];
- if(unexpected&&out.length<4)add(unexpected,seededPick([
-  "예상보다 오래 기억에 남는 사람이다. 마지막으로 함께 겪은 일이 그 이유다.",
-  "가깝지도 멀지도 않았지만, 결정적인 순간에 이름이 떠오르는 사람이다.",
-  "회사에 남아 당신의 빈자리를 가장 먼저 실감할 사람 중 하나다."],unexpected.name+S.turn));
- return out.slice(0,4);}
+ function add(c){
+  if(!c||used.has(c.name))return;
+  used.add(c.name);
+  const notes=c.ledger,has=re=>notes.some(x=>re.test(x));
+  const joined=has(/함께 마감|일정을 미루고|공을 나눴|끝까지 남아/);
+  let text;
+  if(kind==="death"){
+   text=joined?"“그날 내 옆에 남아 준 사람이었어요. 한 번 더 고맙다고 할걸 그랬어요.”":
+    c.bond<0?"끝내 건네지 못한 말이 있었다. 부고를 읽고도 한참 동안 화면을 닫지 못했다.":
+    "연락처에서 이름을 지우지 못했다. 가끔 지난 대화를 처음부터 읽는다.";
+  }else if(has(/공동 작성으로 올리고/)){
+   text="“그때 발표를 맡겨 주셔서 고마웠어요. 오늘은 저도 후배한테 마이크를 넘겼습니다.”";
+  }else if(has(/함께 검토하고 내가 발표/)){
+   text="둘의 이름이 나란히 적힌 보고서를 아직도 보관하고 있다. 표지를 사진으로 찍어 안부 대신 보냈다.";
+  }else if(has(/정식 보고|덮어주지 않되/)){
+   text="“실수를 숨기지 말자고 했던 날 기억하세요? 오늘은 제가 신입 옆에 앉아서 보고서를 고쳤어요.”";
+  }else if(c.bond<0){
+   text="마지막 인사는 짧았다. 함께 일한 세월에 비하면 풀지 못한 이야기가 많았다.";
+  }else if(c.status==="이직"){
+   text="다른 회사의 명함을 건넸다. “이번에는 제가 먼저 연락드려도 되죠?”";
+  }else if(has(/공을 나눴/)){
+   text="“발표 때 제 이름을 먼저 불러 주셨죠. 이제 제가 만든 보고서에도 참여한 사람 이름을 전부 적어요.”";
+  }else if(has(/함께 마감|일정을 미루고/)){
+   text="“그날 같이 마감을 못 맞췄으면 어쩔 뻔했어요. 밀린 저녁은 제가 살게요.”";
+  }else if(has(/끝까지 남아/)){
+   text="“그때 제 얘기 다 들어 주느라 늦었잖아요. 오늘은 제가 들을게요.”";
+  }else text=c.bond>=23?"회사 메신저가 끊기기 전에 개인 번호로 문자가 왔다. “우리 다음 주 점심은 그대로죠?”":
+    "마지막 인사를 나눴다. 복도에서 마주치면 늘 하던 인사였는데, 그날은 둘 다 한 번 더 돌아봤다.";
+  out.push({name:c.name,text,last:notes[notes.length-1]});
+ }
+ add(met.find(c=>c.ledger.some(v=>/공동 작성으로 올리고|함께 검토하고 내가 발표/.test(v))));
+ const ordered=met.slice().sort((a,b)=>b.bond-a.bond);
+ add(ordered[0]);
+ if(ordered.at(-1)?.bond<0)add(ordered.at(-1));
+ if(S.married&&S.partner&&!used.has(S.partner.name)){
+  used.add(S.partner.name);
+  out.push({name:S.partner.name,last:"배우자",text:kind==="death"?"함께 찍은 사진 한 장을 골라 액자에 넣었다.":
+   S.kids?"냉장고에 붙인 아이 일정표를 함께 고쳤다. 한쪽에 몰려 있던 이름이 두 칸으로 나뉘었다.":"“내일 아침엔 알람을 맞추지 말자.” 그 한마디에 긴장이 풀렸다."});
+ }
+ for(const c of ordered){if(out.length>=3)break;add(c)}
+ return out;
+}
 function legacyTraces(){
  const out=[];
- for(const pr of (S.projectHistory||[]).slice(-3))
-  out.push(`${pr.name} 프로젝트 기록이 남아 있다${pr.profit!=null?` (사업 손익 ${pr.failed?"납품 실패":(pr.profit>=0?"흑자 ":"적자 ")+fmtMoney(Math.abs(pr.profit))})`:""}${pr.participants&&pr.participants.length?`. 함께한 사람: ${pr.participants.slice(0,3).join(", ")}`:""}.`);
- for(const rb of (S.rebuttalLog||[]).filter(x=>x.win).slice(-2))
-  out.push(`반박에 성공한 안건이 기록에 남았다: ${rb.title} (${rb.age}세).`);
- if(S.delegateRecord)out.push(`${S.delegateRecord.name}에게 처음 맡긴 일의 기록이 남아 있다. 사람을 키운 흔적은 연표보다 오래간다.`);
- const shared=(S.choiceLedger||[]).filter(e=>/공을 먼저|공을 나눴|함께한 사람들 공/.test(e.choice));
- if(shared.length)out.push(`함께한 사람들 공을 먼저 밝힌 선택이 ${shared.length}번 기록에 남았다.`);
- if(!out.length){
-  const e=(S.choiceLedger||[]).slice().sort((a,b)=>(b.swing||0)-(a.swing||0))[0];
-  out.push(e?`남은 업적보다, 함께 일했던 사람이 기억하는 한 장면이 있다: ${e.age}세, "${e.choice}".`:"기록에 남은 업적은 적다. 그래도 버틴 시간 자체가 흔적이다.");}
- return out.slice(0,5);}
+ const projects=S.projectHistory||[];
+ for(const pr of projects.slice(-3)){
+  const withWhom=pr.participants?.length?pr.participants.slice(0,3).join(", ")+" 등과 함께한 ":"";
+  const result=pr.failed?"납품까지 이어지지 못했다.":pr.profit==null?"마감까지 갔다.":
+   pr.profit<0?fmtMoney(-pr.profit)+"의 손실을 남겼다. 그때 다른 방법은 없었을까.":
+   pr.profit===0?"겨우 본전을 지켰다.":fmtMoney(pr.profit)+"의 이익을 냈다.";
+  out.push(withWhom+"‘"+pr.name+"’ 프로젝트는 "+result);
+ }
+ const d=S.delegateRecord;
+ if(d)out.push(d.mode==="full"?d.name+"에게 첫 고객을 맡겼다. 결과에 대한 책임은 함께 지기로 했다.":
+  d.mode==="split"?d.name+"에게 핵심 업무를 맡기고 나머지는 직접 처리했다.":d.name+"에게 맡길 수 있었던 첫 과제를 직접 끝냈다. 그때 기회를 줬다면 어땠을까.");
+ const win=(S.rebuttalLog||[]).filter(x=>x.win).at(-1);
+ if(win)out.push(win.age+"세, ‘"+win.title+"’. "+win.clue+" 한 번으로 회의의 흐름이 바뀌었다.");
+ return out;
+}
 function tenYearsLater(kind){
- const age=ageNow()+10,assets=netAssets();
- if(kind==="death")return{title:`10년 후, 동료들의 회상`,body:`${age}세가 됐을 해다. 회사에서는 가끔 그 이름이 거론된다. 경고가 있었고, 버티는 쪽을 골랐고, 몸이 먼저 멈췄다는 이야기다. 남은 사람들에게 이 인생은 건강을 대가로 치른 커리어로 기억된다.`};
- if(kind==="startup")return{title:`10년 후, ${age}세`,body:`세운 회사의 명함으로 10년을 더 살았다. 대기업의 월급은 없지만, 결정은 전부 자기 이름으로 남는다. 한때 간절했던 직급은 이제 옛 명함 속에만 있다.`};
- if(kind==="scout")return{title:`10년 후, ${age}세`,body:`경쟁사에서 보낸 시간이 원래 회사보다 길어졌다. 옮긴 선택이 옳았는지는 숫자보다, 아직도 아침에 갈 곳이 있는지로 판단하게 된다.`};
- if(kind==="professor")return{title:`10년 후, ${age}세`,body:`강단에서 보낸 10년이다. 회사에서 겪은 일이 강의의 사례가 됐고, 학생들은 그 실패담을 가장 오래 기억한다.`};
- if(kind==="unionLeader")return{title:`10년 후, ${age}세`,body:`현장의 목소리를 대변한 시간 뒤에 남은 것은 협상 테이블의 기억이다. 승진 트랙과는 다른 길이었지만, 이름이 남는 길이었다.`};
- const base=assets>=50000?"퇴직 당시 모아둔 자산으로 생활의 속도를 스스로 정할 수 있었다."
-  :assets>=10000?"자산과 배우자·연금의 수입으로 작은 일과 휴식을 섞어 살았다."
-  :"자산만으로는 넉넉하지 않아, 재취업과 작은 일을 이어 가며 10년을 보냈다.";
- const health=(S.hxIllCount||0)>=1?"큰 병을 겪은 몸이라, 무리하지 않는 속도가 생활의 기준이 됐다.":"몸은 아직 버텨 주고 있다.";
- const prep=(S.prep||0)>=40?"회사에서 준비해 둔 커리어가 강의·자문·작은 사업의 첫 고객으로 이어졌다.":"회사 밖 준비는 많지 않았지만, 인연이 가끔 일을 가져왔다.";
- return{title:`10년 후, ${age}세`,body:`${base} ${health} ${prep} 한때 그토록 간절했던 ${ranks[Math.min(10,S.rank+1)]}라는 두 글자는 이제 명함 어디에도 없다. 그래도 가끔은 그때 승진했더라면 어땠을까 생각한다.`};}
+ const title="10년 후, "+(ageNow()+10)+"세";
+ const paths={
+  startup:"새 명함을 처음 주문하던 날, 직함보다 회사 이름을 오래 들여다봤다. 이제 월급날이면 직원들 통장에 돈이 들어갔는지부터 확인한다.",
+  scout:"새 회사에선 예전 직급보다 내가 어떤 일을 해 봤는지를 먼저 물었다. 옛 동료와 마주치면 이제 서로의 근황부터 묻는다.",
+  professor:"강의 첫날이면 회사에서 가장 크게 실수했던 이야기를 꺼낸다. 학생들이 졸업한 뒤에도 기억하는 건 그날의 이야기다.",
+  unionLeader:"예전에는 내 이름이 승진 명단에 있는지부터 찾았다. 이제는 합의서에서 빠진 사람이 없는지 먼저 읽는다.",
+  chairman:"보고를 받던 시간에 공원을 걷는다. 회사 기사가 실린 날이면 아직도 신문을 펴자마자 그 면부터 찾는다.",
+  fire:"월급이 끊긴 첫해에는 통장을 자꾸 열어 봤다. 이제는 월요일과 토요일을 구분하려고 달력을 본다.",
+  health:"병원 예약부터 달력에 적는다. 예전에는 회의 일정을 잡고 남는 칸을 찾았는데, 이제 그 순서를 바꿨다."};
+ if(kind==="death")return{title:"10년 후, 동료들의 회상",body:"그가 쓰던 자리에는 새 사람이 앉았다. 늦게까지 불이 켜져 있으면 누군가 먼저 묻는다. “오늘 꼭 끝내야 하는 일이에요?”"};
+ if(paths[kind])return{title,body:paths[kind]};
+ const family=S.married&&S.partner?josa(S.partner.name,"과/와")+" 식탁에 앉아 한 달 생활비를 다시 계산했다. ":"";
+ const main=S.prep>=40?"회사에 다니며 준비해 둔 일이 첫 일감으로 이어졌다. 첫 청구서에 내 이름을 적던 손이 조금 떨렸다.":
+  netAssets()>=50000?"모아 둔 돈 덕분에 한동안 아침을 비워 둘 수 있었다. 평일 낮의 동네가 이렇게 분주한 줄 처음 알았다.":
+  netAssets()>=10000?"모아 둔 돈을 조금씩 쓰며 작은 일감을 받았다. 예전만큼 벌지는 못해도 월요일 아침이 두렵지는 않다.":
+  "다시 일자리를 구했다. 새 직장에서 가장 먼저 외운 건 내 옆자리 사람의 이름이었다.";
+ const missed=(S.timeline||[]).filter(x=>x.includes("승진 누락")).at(-1);
+ const titleLost=missed?.match(/· (\S+) 승진 누락/)?.[1];
+ const tail=titleLost&&ranks.indexOf(titleLost)>S.rank?" 가끔은 "+titleLost+" 명함을 받았다면 지금 어디에 있을까 생각한다.":"";
+ return{title,body:family+main+tail};
+}
+function careerStory(kind){
+ const death=kind==="death",first=S.firstChoice?.choice||"";
+ const lines=[];
+ if(death)lines.push("동료들이 자리에 모였다. 서랍을 정리하다가, 함께 일하던 첫날 이야기가 나왔다.");
+ else if(first.includes("목록으로"))lines.push("서랍 맨 아래에서 입사 첫 주에 쓴 수첩을 찾았다. 사수에게 물어볼 질문들이 첫 장을 가득 채우고 있었다. 모르는 걸 두 번 묻지 않으려고 그렇게 애를 썼다.");
+ else if(first.includes("혼자 파고"))lines.push("파일을 정리하다 입사 첫 주에 혼자 붙들고 있던 보고서를 열었다. 지금 보니 한 줄만 물어봤어도 됐을 일이다. 그때는 왜 그렇게 어려웠을까.");
+ else if(first.includes("동기들과"))lines.push("첫 출근 때 만든 동기 대화방을 열었다. 모르는 걸 하나씩 올리면, 누군가 꼭 답을 달아 주던 곳이다. 오늘은 내가 먼저 인사를 남겼다.");
+ else lines.push(first?"첫 선택을 기억한다. “"+first+".” 그때는 그날 일만 잘 넘기면 되는 줄 알았다.":"마지막으로 사원증을 내려놓았다. 사진 속 얼굴이 낯설다.");
+ const win=(S.rebuttalLog||[]).find(r=>r.win);
+ if(win)lines.push(win.age+"세, ‘"+win.title+"’. "+josa(win.clue.replace(/^자료 제시\s*—\s*/,""),"을/를")+" 꺼내자 회의실이 조용해졌다.");
+ const joint=(S.choiceLedger||[]).find(e=>e.eventKey?.startsWith("returnHelp:"));
+ const colleague=joint&&charById(joint.eventKey.split(":")[1]);
+ if(colleague){
+  lines.push(joint.age+"세, 마감에 쫓기던 날 "+josa(colleague.name,"이/가")+" 회의실에 들어왔다. 내가 언젠가 옆에 남아 줬던 일을 기억하고 있었다. "+joint.result);
+ }else if(S.salesChain?.stage>=3){
+  const start={pull:"다음 분기 물량을 30대나 당겨 썼다.",discount:"목표를 맞추려고 가격을 깎았다.",report:"목표를 채우지 못한 사실을 그대로 보고했다."};
+  if(start[S.salesChain.choice])lines.push("한울모터스와의 거래도 생각난다. "+start[S.salesChain.choice]+" 분기가 바뀌어도 지난달의 약속은 사라지지 않았다.");
+ }
+ const promotions=(S.timeline||[]).filter(x=>/ 승진(\s*\(조기 승진\))?$/.test(x));
+ if(promotions.length)lines.push((death?"인사 기록에 남은 날짜를 짚어 봤다. ":"인사 발표가 있던 날마다 날짜를 적어 뒀다. ")+[...new Set([promotions[0],promotions.at(-1)])].join(", ")+".");
+ else if(S.totalMiss)lines.push("명단에서 이름을 찾지 못한 날이 "+S.totalMiss+"번이었다. 그 다음 날에도 출근했던 일은 인사 기록에 남지 않는다.");
+ if(death)lines.push("그날 동료들이 가장 오래 이야기한 건 직급도 평가도 아니었다. 늘 같이 점심을 먹던 사람이 이제 없다는 사실이었다.");
+ else if(S.rank===5&&S.execFails>=2)lines.push("두 번째 상무 심사에서도 이름이 빠졌다. 그날만큼은 다음 인사철까지 얼마나 남았는지 세지 않았다.");
+ return lines;
+}
+
 function buildMemoir(kind){
  if(S.memoir&&S.memoir.kind===kind)return S.memoir;
  const type=workerType(),age=ageNow(),years=Math.floor(S.turn/12);
  const first=S.firstChoice;
  const turning=distinctTurningPoints();
- const people=peopleAfterStories(),legacy=legacyTraces(),later=tenYearsLater(kind);
- const lastSentence=kind==="death"?"남은 사람들에게는, 몸의 경고를 뒤로 미룬 대가로 기억될 것이다.":S.kids?"퇴사하는 오늘은 아이가 잠들기 전에 집에 돌아가고 싶다."
-  :S.partner?"퇴사하는 오늘은 배우자와 저녁을 먹으며 다음 시간을 정하고 싶다."
+ const people=finalColleagues(kind),legacy=legacyTraces(),later=tenYearsLater(kind);
+ const lastSentence=kind==="death"?"동료들이 기억하는 마지막 날이다.":kind==="unionLeader"?"이제는 동료들의 목소리를 대신해서 말을 꺼낼 차례다.":kind==="startup"?"내일은 내 회사의 첫 출근이다.":kind==="professor"?"다음에 출근할 곳은 강의실이다.":S.kids?"퇴사하는 오늘은 아이가 잠들기 전에 집에 돌아가고 싶다."
+  :S.married&&S.partner?"퇴사하는 오늘은 배우자와 저녁을 먹으며 다음 시간을 정하고 싶다."
   :myPeople().length?"퇴사하는 오늘은 함께 버틴 사람들에게 먼저 연락하고 싶다."
   :"퇴사하는 오늘은 미뤄 둔 계획을 다시 꺼내고 싶다.";
  const memoir={kind,type,turning,people,legacy,later,lastSentence,
@@ -4873,25 +4976,21 @@ function buildMemoir(kind){
 function memoirHTML(kind,meta){
  const m=buildMemoir(kind),t=m.type,age=m.age;
  const death=kind==="death";
- const firstLine=m.firstChoice?`첫 선택은 ${m.firstChoice.age}세, "${escHtml(m.firstChoice.choice)}"였다. 그 방식이 이후의 많은 선택에 그림자를 드리웠다.`
-  :"첫 선택 기록은 남아 있지 않다. 과거 저장에서 없는 선택을 꾸며내지 않는다.";
- const rankLine=S.rank>=6?`${ranks[S.rank]}까지 올랐다. 신입 1,000명 중 약 7명이 닿는 임원의 문을 통과한 인생이다.`
-  :S.rank>=5?"부장의 자리까지 올랐다. 동기들 대부분이 오르지 못한 자리였다. 그러나 임원의 문은 끝내 열리지 않았다."
-  :`${ranks[S.rank]}에서 커리어를 마쳤다. 임원의 문은 열리지 않았지만, 버틴 시간은 기록에 남았다.`;
+ const story=careerStory(kind);
  const axisHTML=t.axes.map(r=>{
   const pct=r.valid?Math.round(Math.max(r.pos,r.neg)/r.valid*100):0;
   const label=r.dir?`${r.dir} ${Math.max(r.pos,r.neg)}/${r.valid}건`:r.state;
   return `<div class="axisbar"><span>${r.posLabel} / ${r.negLabel}</span><span class="bar"><i style="width:${pct}%"></i></span><span>${label}</span></div>`;}).join("");
  const evidenceHTML=t.evidence.length?t.evidence.map(e=>`<div class="evitem"><b>${e.age}세 · ${escHtml(e.choice)}</b><span>${escHtml(e.q)}</span></div>`).join("")
   :`<p class="sub">근거로 삼을 직접 선택 기록이 부족하다.</p>`;
- const exceptionHTML=t.exception?`<p class="sub"><b>평소와 달랐던 선택</b> — ${t.exception.age}세, "${escHtml(t.exception.choice)}". 이 예외가 있어 캐릭터가 한 단어에 갇히지 않는다.</p>`:"";
+ const exceptionHTML=t.exception?`<p class="sub"><b>평소와 달랐던 선택</b> — ${t.exception.age}세, "${escHtml(t.exception.choice)}". </p>`:"";
  const turningHTML=m.turning.length?m.turning.map(e=>{
   const alt=e.alts&&e.alts.length?e.alts[0]:null;
   return `<p><b>${e.age}세 — ${escHtml(e.choice)}</b><br>${escHtml(e.q)}${alt?`<br><span class="sub">그때 다른 선택지는 "${escHtml(alt)}"였다. 그쪽을 골랐다면 누구에게 책임과 기회가 남았을까요?</span>`:`<br><span class="sub">그날 다른 길을 골랐다면 무엇이 달라졌을까요?</span>`}</p>`;}).join("")
   :`<p>기록에서 서로 다른 갈림길을 뽑을 만큼의 선택이 쌓이지 않았다. 희소한 기록에서 세 장면을 억지로 채우지 않는다.</p>`;
  const turningShort=m.turning.length?`<ul class="turning">${m.turning.map(e=>`<li><b>${e.age}세</b> — ${escHtml(e.choice)}</li>`).join("")}</ul>`
   :`<p>기록에서 뽑을 만한 갈림길이 쌓이지 않았다.</p>`;
- const peopleShort=m.people.length?m.people.slice(0,3).map(p=>`<p class="peopleline"><b>${escHtml(p.name)}</b> — ${escHtml(p.text)}</p>`).join("")
+ const peopleShort=m.people.length?m.people.slice(0,3).map(p=>`<p class="peopleline"><b>${escHtml(p.name)}</b><small>${escHtml(p.last)}</small>${escHtml(p.text)}</p>`).join("")
   :`<p>이름으로 남은 사람이 적다. 그 사실 자체가 이 판의 기록이다.</p>`;
  const rarity=S.rank<=1?`신입 10명 중 약 3명은 1년을 못 채운다. ${m.years}년을 버틴 기록이다.`
   :`신입 1,000명 중 ${ranks[S.rank]}까지 가는 사람은 약 ${Math.max(1,Math.round(topPct[S.rank]*10))}명이다.`;
@@ -4899,7 +4998,12 @@ function memoirHTML(kind,meta){
  <div class="pill">인생 결과 · ${escHtml(meta.title)}</div>
  <h1>${death?"마지막 출근, 그리고 남은 사람들":"마지막 출근"}</h1>
  <p>${age}세 · ${ranks[S.rank]} · ${m.years>0?m.years+"년 근속":"1년 미만"} · ${escHtml(S.affiliate)}</p>
+ <p class="recollection">${escHtml(story[0])}</p>
+ <details class="recollection"><summary>그날부터 오늘까지 · 나의 회고록</summary>
+ ${story.slice(1).map(line=>'<p>'+escHtml(line)+'</p>').join("")}
  <p>${escHtml(m.lastSentence)}</p>
+ ${m.legacy.length?'<h2>회사에 남긴 나의 흔적</h2>'+m.legacy.map(x=>'<p>'+escHtml(x)+'</p>').join(""):""}
+ </details>
  <div class="typecard"><span style="margin:0;color:#cbbf9f;font-size:13px;font-weight:800">이번 생의 직장인 유형</span><b>${escHtml(t.name)}</b><span>${escHtml(t.line)}</span>${t.alias?`<span>특별 별칭: ${escHtml(t.alias)}</span>`:""}</div>
  <div class="endstats" id="ending-stats">
   <div class="stat"><b>${ranks[S.rank]}</b><span>최종 직급</span></div>
@@ -4909,21 +5013,16 @@ function memoirHTML(kind,meta){
  </div>
  <p class="sub">${rarity}</p>
  <div class="memoir-sec"><h2>인생 갈림길</h2>${turningShort}</div>
- <div class="memoir-sec"><h2>내 사람들</h2>${peopleShort}</div>
- <div class="memoir-sec"><h2>${escHtml(m.later.title)}</h2><p>${escHtml(m.later.body)}</p></div>
- <p style="font-size:17px"><b>내가 회사를 떠난 뒤, 누가 나를 어떻게 기억할까?</b></p>
- <details><summary>회고 전문과 유형 근거 펼치기</summary>
-  <p>${firstLine}</p>
-  <p>${rankLine}</p>
-  <p>입사할 때는 회장이 되고 싶었다.</p>
-  <div class="memoir-sec"><h2>회사에 남긴 나의 흔적</h2>
-  ${m.legacy.map(x=>`<p>· ${escHtml(x)}</p>`).join("")}</div>
+ <div class="memoir-sec"><h2>내 사람들</h2><p class="sub">기록에 남은 인연을 바탕으로 그려 본 후일담</p>${peopleShort}</div>
+ <div class="memoir-sec"><h2>${escHtml(m.later.title)}</h2><p class="sub">이후의 삶을 상상한 이야기</p><p>${escHtml(m.later.body)}</p></div>
+ <p style="font-size:17px"><b>${death?"그 사람은 우리에게 어떤 동료였을까?":"내가 회사를 떠난 뒤, 누가 나를 어떻게 기억할까?"}</b></p>
+ <details><summary>왜 이 유형일까? · 선택과 갈림길</summary>
   <div class="memoir-sec"><h2>나는 어떤 직장인이었을까</h2>
   <p><b>${escHtml(t.name)}</b> — ${escHtml(t.line)}</p>
   ${axisHTML}
-  <p><b>당신이 지킨 것</b> — ${escHtml(t.kept)}.<br><b>당신이 치른 대가</b> — ${escHtml(t.cost)}.<br><b>다음 생에 궁금한 것</b> — ${escHtml(t.nextQ)}</p>
+  <p>${t.cost?`<b>당신이 지킨 것</b> — ${escHtml(t.kept)}.<br><b>이 방식의 약점</b> — ${escHtml(t.cost)}.<br>`:""}<b>다음 생에 궁금한 것</b> — ${escHtml(t.nextQ)}</p>
   ${evidenceHTML}${exceptionHTML}
-  <p class="sub">직접 고른 장면만 셌다. 시간 초과·자동 진행·강제 발령은 제외했고, 같은 사건 반복은 축별 최대 두 번만 반영했다. 축별 유효 선택 4건 이상, 한쪽 60% 이상일 때만 방향을 확정한다. 이 유형은 게임 속 한 커리어에 붙이는 해석이며 실제 성격검사나 인사평가가 아니다.</p></div>
+  <p class="sub">서로 다른 방향을 고를 수 있었던 장면을 센다. 이전 저장의 선택은 기존 성향 기록을 쓴다. 시간 초과·자동 진행·강제 발령은 제외했고, 같은 사건 반복은 축별 최대 두 번만 반영했다. 축별 유효 선택 4건 이상, 한쪽 60% 이상일 때만 방향을 확정한다. 이 유형은 게임 속 한 커리어에 붙이는 해석이며 실제 성격검사나 인사평가가 아니다.</p></div>
   <div class="memoir-sec"><h2>만약 그때 다른 선택을 했다면?</h2>${turningHTML}
   <p class="sub">실제로 발생한 이력과 다른 선택의 가능성을 구분했다. 게임이 계산하지 않은 인과관계를 확정적으로 쓰지 않는다. 기록이 끝난 곳부터의 후일담은 가상이다.</p></div>
  </details>

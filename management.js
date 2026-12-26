@@ -113,16 +113,17 @@ const BoardGame=(()=>{
      g.bet=i;g.promise=l;g.fit=[2,1,0][i]===g.owner;
      move("shock",3);return "약속 • "+l+" · "+(g.fit?"회장의 방침과 일치":"회장은 다른 대안을 선호한다.")}));
    }else if(phase==="shock"){
-    ask("집행 점검 · "+context[g.market?6:5],"이사회에 약속한 안은 ‘"+g.promise+"’. "+(hr&&g.year===1?(g.market?"60명 전환이 가능해졌다.":"확정된 자리는 여전히 40개다."):"현장은 예산을 다시 정해 달라고 한다."));
+    ask("집행 점검 · "+(g.market?"문의 증가":"발주 지연"),"이사회에 약속한 안은 ‘"+g.promise+"’. "+" 아직 확정 전이다. 최근 징후가 맞을 가능성은 약 3분의 2다.");
     ["원안 유지","남은 예산 동결","다른 부문에 인력 재배치"].forEach((l,i)=>add(l,["약속 우선 · 수요가 줄면 손실 감수","현금 우선 · 기회비용 발생","전환 비용 발생 · 숙련 인력 유지"][i],()=>{
-     g.act=i;g.business=(g.market?[35,23,27]:[12,28,23])[g.bet]+(g.market?[0,-9,3]:[-5,4,7])[i];
-     g.business=Math.min(35,g.business-(i===2&&!g.market?4:0));move("report",6);return "사업 성과 "+g.business+"/35 · "+l}));
+     g.act=i;g.actual=Math.random()<.66?g.market:!g.market;
+     g.business=(g.actual?[[35,14,25],[23,12,19],[29,19,26]]:[[8,22,19],[16,26,20],[15,25,28]])[g.bet][i];
+     move("report",6);return "사업 성과 "+g.business+"/35 · "+l}));
    }else if(phase==="report"){
-    ask("회장 대면보고 · "+boss,"“"+g.promise+" 약속, 지금도 책임질 수 있나?” "+context[g.market?6:5]+" 이후 사업 성과는 "+g.business+"/35다. 회장은 "+chief[1]+"을 중시한다.");
-    ["당초 약속과 차이를 공개한다","90일 안에 보완을 약속한다","실적 위주로 보고한다"].forEach((l,i)=>add(l,["신뢰 회복 · 집행 변경 사유를 설명한다.","다음 해 성과 25점 미만이면 평가 8점 차감","높은 실적이면 유리 · 부진하면 신뢰 급락"][i],()=>{
+    ask("회장 대면보고 · "+boss,"“"+g.promise+" 약속, 지금도 책임질 수 있나?” "+context[(g.actual??g.market)?6:5]+" 이후 사업 성과는 "+g.business+"/35다. 회장은 "+chief[1]+"을 중시한다.");
+    ["당초 약속과 차이를 공개한다","90일 안에 보완을 약속한다","실적 위주로 보고한다"].forEach((l,i)=>add(l,["집행 변경 사유 설명 · 사업 20점 미만이면 책임 감점 6점","다음 해 성과 25점 미만이면 평가 8점 차감","높은 실적이면 유리 · 부진하면 신뢰 급락"][i],()=>{
      const orgScore=Math.min(10,Math.round(S.평판/10));
      const due=g.due&&g.business<25?8:0;g.due=i===1;
-     const board=[14,19,17][g.bet],face=[18,15,g.business>=28?20:6][i],follow=g.act===0||i===0?15:9;
+     const board=[14,19,17][g.bet],face=[g.business<20?12:18,16,g.business>=28?20:6][i],follow=g.act===0||i===0?15:9;
      g.score=cap(g.business+board+face+follow+orgScore-due);
      g.trust=cap(g.trust+(g.fit?6:-3)+[5,0,g.business>=28?2:-12][i]-due);
      g.marks.push(g.score);S.성과=g.score;S.평판=cap(S.평판+(g.score>=80?3:-3));

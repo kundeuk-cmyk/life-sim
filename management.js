@@ -108,10 +108,18 @@ const BoardGame=(()=>{
   if(!g.interrupt&&S.married&&S.turn>0&&g.familyCycle!==Math.floor(S.turn/36)){
    g.familyCycle=Math.floor(S.turn/36);g.interrupt=familyEvent();
   }
+  if(!g.interrupt&&S.rank<10&&g.phase==="review"&&g.eventTurn!==S.turn){
+   const pool=events.filter(e=>e.min===6&&e.max>=S.rank&&/대형 계약 협상|사외이사들의 질문|후배 임원 후보|은퇴 후 삶/.test(e.q));
+   if(pool.length){
+    g.eventTurn=S.turn;
+    g.interrupt={...pool[(g.eventIndex||0)%pool.length],executive:true};
+    g.eventIndex=(g.eventIndex||0)+1;
+   }
+  }
   const phase=g.interrupt?"pause":g.phase;
   if(g.interrupt){
    const ev=g.interrupt;
-   ask(ev.isHxIllness||ev.isHxVerdict?"건강 확인":"가족과의 시간",ev.q);
+   ask(ev.executive?"임원 현안":ev.isHxIllness||ev.isHxVerdict?"건강 확인":"가족과의 시간",ev.q);
    ev.c.forEach(([label,fx,line,,action])=>add(label,"결정 후 경영 일정으로 복귀",()=>{
     g.interrupt=null;apply(fx,1);
     const [kind,arg]=(action||"").split(":");
@@ -182,7 +190,10 @@ const BoardGame=(()=>{
     }else{
      const ready=g.marks.length%2===0,pass=ready&&avg>=80;
      ask("연간 평가 · "+g.score+"점",ready?"최근 두 해 평균 "+avg+"점 · 기준 80점. "+(pass?ranks[S.rank+1]+" 승진 확정":g.marks.length>=4?"임기가 끝났다.":"2년 뒤 마지막 심사다."):"다음 평가와 평균 80점 이상이면 승진한다.");
-     if(ready&&!pass&&g.marks.length>=4)add("임기를 마치고 퇴임","커리어 종료",()=>finish("임원 임기 종료"));
+     if(ready&&!pass&&g.marks.length>=4){
+      add("고문 발령을 받아들인다","퇴직금 정산 후 고문으로 2년 근무",()=>acceptAdvisor());
+      add("임기를 마치고 퇴임","커리어 종료",()=>finish("임원 임기 종료"));
+     }
      else add(pass?ranks[S.rank+1]+" 취임":"다음 해로",g.due?"미결 약속이 다음 해로 넘어간다.":"신규 안건을 받는다.",()=>{
       if(pass){g.year=0;S.rank++;S.title=seat();S.rankSinceTurn=S.turn;S.inRank=0;g.marks=[];log(ranks[S.rank]+" 승진")}
       if(ready&&!pass)S.totalMiss++;

@@ -143,6 +143,25 @@ try:
    assert not errors,errors
   print('일반 커리어',health,i,state)
   assert state[4] or state[2]>=6
+ # 동일 인물의 이직 사건만 고정한다. 두 선택과 복귀는 실제 버튼으로 처리한다.
+ p.reload();run('영업')
+ p.evaluate('''clearInterval(timer);S.bondStats.interactions=3;currentEvent=interactionEvent();
+ $("app").innerHTML=head()+eventScreenHTML(currentEvent);saveGame()''')
+ fingerprint="JSON.stringify([ageNow(),S.rank,S.characters,currentEvent.q])"
+ initial=p.evaluate(fingerprint)
+ run('응원하며')
+ p.evaluate("ending('leave')")
+ expect('이때로 돌아가기')
+ prior=p.evaluate('localStorage.getItem(BoardGame.practiceKey)')
+ run('이때로 돌아가기')
+ assert initial==p.evaluate(fingerprint)
+ p.reload();run('갈림길 이어하기')
+ assert initial==p.evaluate(fingerprint)
+ run('연봉 인상')
+ p.evaluate("ending('retire')")
+ expect('두 번의 마지막 출근')
+ p.reload();expect('두 번의 마지막 출근')
+ assert prior==p.evaluate('localStorage.getItem(BoardGame.practiceKey)')
  print('OK',sum(clicked.values()),flush=True)
 finally:
  if errors: print('ERRORS',errors)

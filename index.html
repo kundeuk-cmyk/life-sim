@@ -1169,7 +1169,7 @@ function maybeEvidence(label,chance,src){
 }
 function loadDex(){try{return JSON.parse(localStorage.getItem(DEX_KEY)||"{}")||{}}catch(e){return{}}}
 function dexCount(){const d=loadDex();return ENDING_ORDER.filter(k=>d[k]).length}
-function recordEnding(kind){if(S.practice)return;
+function recordEnding(kind){if(S.practice||S.originalEnding)return;
  try{const d=loadDex(); if(!d[kind])d[kind]={date:new Date().toISOString().slice(0,10),rank:ranks[S.rank],age:ageNow(),job:S.job,affiliate:S.affiliate,type:(typeof workerType==='function'?workerType().name:null)}; localStorage.setItem(DEX_KEY,JSON.stringify(d));}catch(e){}
 }
 function openDex(){
@@ -4049,6 +4049,7 @@ function choose(i,auto){const ev=currentEvent;
   clearInterval(timer);
   const notice=`<div class="card notice"><b>시간이 멈췄다.</b> 이 결정은 되돌릴 수 없어 무응답으로 확정하지 않는다. 직접 골라야 다음으로 넘어간다.</div>`;
   $("app").innerHTML=head()+notice+eventScreenHTML(ev);drawPx();scrollToQuestion();saveGame();return;}
+ const beforeFork=auto?null:beforeDecision();S.previousChoice=null;
  const _before=snapStats();clearInterval(timer);closeDetail();S.lastResultHTML="";S.choiceBoost=3.2;S.choiceCount=(S.choiceCount||0)+1;S.awaitingDirectChoice=false;
  // 시간 초과는 마지막 선택지가 아니라 진짜 현상 유지다. 결혼 거절·전직 수락 같은 결정이 자동으로 일어나면 안 된다.
  const c=auto?(ev.isSettlement?ev.c[0]:["현상 유지",{체력:0,성과:-1,평판:-1},"특별한 결정 없이 한 달이 흘러갔다. 기회는 지나갔지만, 원치 않는 결정도 없었다.",null]):(ev.c[i]||ev.c[ev.c.length-1]);
@@ -4058,6 +4059,7 @@ function choose(i,auto){const ev=currentEvent;
  const rawTag=typeof c[4]==="string"?c[4]:"";
  const [tagName,tagArg]=rawTag.includes(":")?[rawTag.slice(0,rawTag.indexOf(":")),rawTag.slice(rawTag.indexOf(":")+1)]:[rawTag,""];
  const _ledgerEntry=!auto?recordDirectChoice({q:ev.q,choice:c[0],alts:(ev.c||[]).filter(Boolean).map(x=>x[0]),tag:rawTag,votes:memoirVotes(ev,c),tend:c[5]||inferTend(c),result:c[2],eventKey:ev.memoKey||eventKeyOf(ev),swing:tagName==="ending"?22:tagName==="rebuttal"?16:0}):null;
+ if(tagName==="ending"||tagName==="hopeAccept")keepDecision(_ledgerEntry,beforeFork);
  if(!auto&&tagName==="trump"){
   trumpRes=resolveTrump(ev,tagArg);
   fxUse=trumpRes.fx;pxUse=trumpRes.px;resText=trumpRes.text;oc={score:trumpRes.score,grade:trumpRes.grade};
@@ -4255,6 +4257,7 @@ function choose(i,auto){const ev=currentEvent;
  // 큰 갈림길 기록: 엔딩에서 다시 보여준다
  const swing=Math.abs(S.성과-_before.성과)+Math.abs(S.평판-_before.평판)+Math.abs(S.체력-_before.체력);
  if(_ledgerEntry)_ledgerEntry.swing=Math.max(_ledgerEntry.swing||0,Math.round(swing)+(tagName==="bond"?5:0)+(tagName==="projectEnd"?8:0));
+ if(!_ledgerEntry?.fork)keepDecision(_ledgerEntry,beforeFork);
  if(!auto&&swing>=6){S.memorable=S.memorable||[];S.memorable.push({age:ageNow(),turn:S.turn,q:String(ev.q||"").slice(0,140),choice:c[0],alts:(ev.c||[]).filter(Boolean).map(x=>x[0]).filter(x=>x!==c[0]),tag:rawTag,eventKey:eventKeyOf(ev),swing:Math.round(swing)});S.memorable.sort((a,b)=>b.swing-a.swing);S.memorable=S.memorable.slice(0,8);}
  const showTip=(S.choiceCount%12===0);
  const t=showTip?nextTip():null;
@@ -4314,6 +4317,50 @@ function nextTip(){ // 성별 관련 팁을 번갈아 우선 노출하되, 맥�
  const list=(S.tipIdx%2===0&&gt.length)?gt:all;
  const t=list[Math.floor(S.tipIdx/2)%list.length];S.tipIdx++;return t}
 function tipCard(t){return `<div class="card tip"><div class="pill">실제 통계 팁</div><p style="font-size:18px;line-height:1.6"><b>${t.t}</b></p><small>${t.s}</small></div>`}
+// 갈림길은 이 탭에서만 보존한다. 일반·체험의 localStorage 할당량은 쓰지 않는다.
+const REPLAY_KEY="hanbit.alternate",COMPARE_KEY="hanbit.comparison";
+function optionalRead(k){try{return JSON.parse(sessionStorage.getItem(k))}catch{return null}}
+function optionalWrite(k,value){try{sessionStorage.setItem(k,JSON.stringify(value));return true}catch{return false}}
+function packedGame(){return {S,speed,elapsed,ambientShown,battleIdx,battleSel,currentEvent}}
+function beforeDecision(){
+ if(S.originalEnding||typeof sessionStorage==="undefined")return null;
+ try{return JSON.stringify({...packedGame(),elapsed:0})}catch{return null}
+}
+function keepDecision(e,raw){
+ if(!e||!raw||!e.alts.length)return;
+ const prefix="hanbit.turn."+(S.practice?"trial":"career");
+ const list=S.forks||[];
+ const priority=turningScore(e)+(/^bond:/.test(e.tag)?8:0);
+ const same=list.find(x=>x.event===e.eventKey||x.label===e.choice);
+ const replace=same||(list.length>=3?list.reduce((a,b)=>a.priority<=b.priority?a:b):null);
+ if(replace&&replace.priority>=priority)return;
+ const slot=replace?.slot??list.length;
+ const id=Date.now()+"-"+S.choiceLedger.length;
+ if(!optionalWrite(prefix+slot,{id,raw}))return;
+ e.fork={key:prefix+slot,id};
+ S.forks=list.filter(x=>x!==replace).concat({slot,id,priority,event:e.eventKey,label:e.choice});
+}
+function forkAvailable(e){
+ return e.fork&&optionalRead(e.fork.key)?.id===e.fork.id;
+}
+function endingCard(){
+ return [ranks[S.rank]+" · "+(S.gov?.final||ENDINGS[S.ended]?.title||S.ended),
+ myPeople().map(c=>c.name).join(", ")||"가까운 동료 없음",
+ (S.married?"기혼":"미혼")+" · 자녀 "+(S.kids||0)+"명",S.memoir.lastSentence];
+}
+function replayFrom(i){
+ const e=S.memoir.turning[i];if(!forkAvailable(e))return flashToast("이 탭에 저장한 갈림길이 없습니다.");
+ if(optionalRead(REPLAY_KEY)&&!confirm("진행 중인 갈림길만 교체할까요?"))return;
+ const d=JSON.parse(optionalRead(e.fork.key).raw);
+ d.S.originalEnding=S.originalEnding||endingCard();
+ d.S.previousChoice=e.choice;
+ if(!optionalWrite(REPLAY_KEY,d))return flashToast("갈림길 저장 공간이 부족합니다.");
+ resumeSaved(REPLAY_KEY);
+}
+function comparisonHTML(cards){
+ if(!cards)return "";
+ return '<section class="card"><h2>두 번의 마지막 출근</h2><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;overflow-wrap:anywhere">'+cards.map((card,i)=>'<div><b>'+(i?"다시 산 삶":"처음 삶")+'</b>'+card.map((x,j)=>'<p><small>'+["마지막 자리","남은 사람","가족","마지막 장면"][j]+'</small><br>'+escHtml(x)+'</p>').join("")+'</div>').join("")+'</div></section>';
+}
 const SAVE_KEY="corp_life_sim_v2_monthly";
 function projectDeadlineTurn(){const pr=S&&S.project;if(!pr)return null;
  if(typeof pr.deadlineTurn!=="number")pr.deadlineTurn=(typeof pr.start==="number"&&typeof pr.total==="number")?pr.start+pr.total:S.turn+(typeof pr.left==="number"?pr.left:0); // 구버전 저장 마이그레이션
@@ -4321,12 +4368,15 @@ function projectDeadlineTurn(){const pr=S&&S.project;if(!pr)return null;
 function projectLeft(){const d=projectDeadlineTurn();return d==null?0:d-S.turn;}
 function projectOverdue(){return !!(S&&S.project&&S.turn>=projectDeadlineTurn());}
 function saveGame(){try{
- if(S&&!S.ended)localStorage.setItem(S.practice?BoardGame.practiceKey:SAVE_KEY,JSON.stringify({S,speed,elapsed,ambientShown,battleIdx,battleSel,currentEvent}));
+ if(S&&!S.ended){
+  if(S.originalEnding)return optionalWrite(REPLAY_KEY,packedGame());
+  localStorage.setItem(S.practice?BoardGame.practiceKey:SAVE_KEY,JSON.stringify(packedGame()));
+ }
  return true;
 }catch(e){return false}}
 function loadGame(key=SAVE_KEY){try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):null}catch(e){return null}}
-function clearSave(){try{localStorage.removeItem(S.practice?BoardGame.practiceKey:SAVE_KEY)}catch(e){}}
-function resumeSaved(key=SAVE_KEY){const d=loadGame(key);if(!d||!d.S)return;S=d.S;
+function clearSave(){try{if(S.originalEnding)return sessionStorage.removeItem(REPLAY_KEY);localStorage.removeItem(S.practice?BoardGame.practiceKey:SAVE_KEY)}catch(e){}}
+function resumeSaved(key=SAVE_KEY){const d=key===REPLAY_KEY?optionalRead(key):loadGame(key);if(!d||!d.S)return;S=d.S;
  // 화면 복원과 다음 달 진행을 분리한다: 사건·속도(멈춤 포함)·경과 시간을 저장된 그대로 되돌리고,
  // 같은 사건을 다시 추첨하거나 월 정산을 중복 실행하지 않는다.
  speed=(d.speed===0?0:(d.speed||1));elapsed=Math.max(0,Math.min(MONTH_SEC,typeof d.elapsed==="number"?d.elapsed:0));
@@ -4336,7 +4386,7 @@ function resumeSaved(key=SAVE_KEY){const d=loadGame(key);if(!d||!d.S)return;S=d.
  if(S.rank>=6&&!S.exitStage)return BoardGame.enter();
  if(S.screen==="battle"&&currentEvent&&currentEvent.isRebuttal){clearInterval(timer);renderBattle(true);saveGame();return}
  if(S.screen==="event"&&currentEvent&&Array.isArray(currentEvent.c)&&currentEvent.c.length){
-  const notice=S.awaitingDirectChoice?`<div class="card notice"><b>시간이 멈춰 있다.</b> 이 결정은 되돌릴 수 없어 무응답으로 확정하지 않는다. 직접 골라야 다음으로 넘어간다.</div>`:"";
+  const notice=S.previousChoice?'<div class="card">처음 선택 · '+escHtml(S.previousChoice)+'</div>':S.awaitingDirectChoice?`<div class="card notice"><b>시간이 멈춰 있다.</b> 이 결정은 되돌릴 수 없어 무응답으로 확정하지 않는다. 직접 골라야 다음으로 넘어간다.</div>`:"";
   $("app").innerHTML=head()+notice+eventScreenHTML(currentEvent);drawPx();scrollToQuestion();
   clearInterval(timer);timer=setInterval(tick,250);saveGame();return}
  next()}
@@ -4456,7 +4506,7 @@ function setSpeed(s){speed=s;document.querySelectorAll(".speed button").forEach(
 function start(reroll){clearInterval(timer);S=null;syncChrome();document.body.classList.remove("playing");
  if(reroll||!draftStats)draftStats=balanceDraft({업무:roll(),정치:roll(),매력:roll(),체력:roll(),운:roll()});
  const a=draftStats,saved=loadGame();
- $("app").innerHTML=(saved&&saved.S?`<div class="card notice"><div class="row"><b>진행 중이던 커리어가 있습니다 (${saved.S.startAge+Math.floor(saved.S.turn/12)}세 · ${saved.S.job} ${ranks[saved.S.rank]})</b><button class="primary" style="width:auto;padding:8px 16px" onclick="resumeSaved()">이어하기</button></div></div>`:"")+`<details class="trial"><summary>임원 경영 체험 · 상무부터 회장까지</summary>
+ $("app").innerHTML=(optionalRead(REPLAY_KEY)?'<button onclick="resumeSaved(REPLAY_KEY)">갈림길 이어하기</button>':"")+comparisonHTML(optionalRead(COMPARE_KEY))+(saved&&saved.S?`<div class="card notice"><div class="row"><b>진행 중이던 커리어가 있습니다 (${saved.S.startAge+Math.floor(saved.S.turn/12)}세 · ${saved.S.job} ${ranks[saved.S.rank]})</b><button class="primary" style="width:auto;padding:8px 16px" onclick="resumeSaved()">이어하기</button></div></div>`:"")+`<details class="trial"><summary>임원 경영 체험 · 상무부터 회장까지</summary>
  <p>일반 커리어와 분리된 연습입니다. 연습 기록은 하나만 저장되고 도감에는 남지 않습니다.</p>
  ${loadGame(BoardGame.practiceKey)?'<button onclick="BoardGame.practice(-1)">경영 체험 이어하기</button>':""}
  <button onclick="BoardGame.practice(6)">인사 상무 · 이사회 보고</button>
@@ -5019,7 +5069,8 @@ function buildMemoir(kind){
  if(S.memoir&&S.memoir.kind===kind)return S.memoir;
  const type=workerType(),age=ageNow(),years=Math.floor(S.turn/12);
  const first=S.firstChoice;
- const turning=distinctTurningPoints();
+ const available=(S.choiceLedger||[]).filter(forkAvailable);
+ const turning=available.length&&!S.originalEnding?available:distinctTurningPoints();
  const people=finalColleagues(kind),legacy=legacyTraces(),later=tenYearsLater(kind);
  const lastSentence=kind==="death"?"동료들이 기억하는 마지막 날이다.":kind==="unionLeader"?"이제는 동료들의 목소리를 대신해서 말을 꺼낼 차례다.":kind==="startup"?"내일은 내 회사의 첫 출근이다.":kind==="professor"?"다음에 출근할 곳은 강의실이다.":S.kids?"퇴사하는 오늘은 아이가 잠들기 전에 집에 돌아가고 싶다."
   :S.married&&S.partner?"퇴사하는 오늘은 배우자와 저녁을 먹으며 다음 시간을 정하고 싶다."
@@ -5063,7 +5114,7 @@ function memoirHTML(kind,meta){
   const alt=e.alts&&e.alts.length?e.alts[0]:null;
   return `<p><b>${e.age}세 — ${escHtml(e.choice)}</b><br>${escHtml(e.q)}${alt?`<br><span class="sub">그때 다른 선택지는 "${escHtml(alt)}"였다. 그쪽을 골랐다면 누구에게 책임과 기회가 남았을까요?</span>`:`<br><span class="sub">그날 다른 길을 골랐다면 무엇이 달라졌을까요?</span>`}</p>`;}).join("")
   :`<p>기록에서 서로 다른 갈림길을 뽑을 만큼의 선택이 쌓이지 않았다. 희소한 기록에서 세 장면을 억지로 채우지 않는다.</p>`;
- const turningShort=m.turning.length?`<ul class="turning">${m.turning.map(e=>`<li><b>${e.age}세</b> — ${escHtml(e.choice)}</li>`).join("")}</ul>`
+ const turningShort=m.turning.length?`<ul class="turning">${m.turning.map((e,i)=>`<li><b>${e.age}세</b> — ${escHtml(e.choice)}${!S.originalEnding&&forkAvailable(e)?`<button onclick="replayFrom(${i})">이때로 돌아가기</button>`:""}</li>`).join("")}</ul>`
   :`<p>기록에서 뽑을 만한 갈림길이 쌓이지 않았다.</p>`;
  const peopleShort=m.people.length?m.people.slice(0,3).map(p=>`<p class="peopleline"><b>${escHtml(p.name)}</b><small>${escHtml(p.last)}</small>${escHtml(p.text)}</p>`).join("")
   :`<p>이름으로 남은 사람이 적다. 그 사실 자체가 이 판의 기록이다.</p>`;
@@ -5129,7 +5180,12 @@ function ending(kind){clearInterval(timer);clearSave();closeDetail();S.screen='e
  S.history.push({turn:S.turn,age:age,자산:netAssets(),rank:S.rank,성과:Math.round(S.성과),평판:Math.round(S.평판)});
  S.timeline.push(`${age}세 · ${meta.title}`);
  const t=nextTip();
- const _memoir=memoirHTML(kind,meta);
+ let _memoir=memoirHTML(kind,meta);
+ if(S.originalEnding){
+  const cards=[S.originalEnding,endingCard()];
+  _memoir=comparisonHTML(cards)+_memoir;
+  if(!optionalWrite(COMPARE_KEY,cards))_memoir="비교 저장 공간이 부족합니다."+_memoir;
+ }
  $("app").innerHTML=_memoir+`<div class="card lifecard">
  <details class="memoir" style="border:none;padding:0;background:none"><summary style="font-weight:800;cursor:pointer">상세 통계와 연표 펼치기</summary>
  <div class="pill" style="margin-top:12px">인생 카드 · 통계와 연표</div>

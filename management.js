@@ -381,7 +381,7 @@ const BoardGame=(()=>{
     policy:[{도전:1},{도전:-1},{도전:1},{조직:1}],deal:[{도전:1},{조직:1},{조직:-1},{도전:-1}],
     shockGroup:[{조직:1},{조직:-1},{도전:-1}],settle:[{원칙:1},{원칙:-1}]};
    const v=voteTags[phase]?.[+btn.dataset.g];
-   if(v)recordDirectChoice({q:title+" · "+story,choice:a.label,alts:actions.map(x=>x.label),tag:"gov:"+phase,tend:v,votes:v,eventKey:"gov:"+phase+":"+S.rank,swing:12});
+   if(v){const raw=beforeDecision();const entry=recordDirectChoice({q:title+" · "+story,choice:a.label,alts:actions.map(x=>x.label),tag:"gov:"+phase,tend:v,votes:v,eventKey:"gov:"+phase+":"+S.rank,swing:12});keepDecision(entry,raw);}
    S.hxNotice=null;g.last=a.fn()||"";
    if(!S.ended)enter();
   });

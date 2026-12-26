@@ -13,10 +13,13 @@ with sync_playwright() as pw:
     assert "임원 경영 체험" not in page.locator("body").inner_text()
     for job in range(10):
         prev=None
-        for k in range(2):
+        cycle=set()
+        for k in range(4):
             page.locator(f'[onclick="createGame({job})"]').click()
             q=page.locator(".evcard").inner_text()
             assert q!=prev and "입사 첫 주" in q
+            if k<3: cycle.add(q)
+            if k==2: assert len(cycle)==3
             prev=q
             if job==1 and k==0:page.screenshot(path="playtest/firstjob.png")
             page.reload()

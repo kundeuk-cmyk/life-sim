@@ -22,6 +22,12 @@ const BoardGame=(()=>{
  "홍보":["커뮤니케이션그룹","대외협력실","경영전략본부"]};
  const firms=()=>affiliates.map(n=>n.split("(")[0]);
  const sector=()=>sectors[Math.max(0,firms().findIndex(n=>S.affiliate.startsWith(n)))];
+ function executiveIssues(){
+  const fits=e=>e.min>=6&&S.rank>=e.min&&S.rank<=e.max&&contextOK(e);
+  const own=S.rank===9?[]:(jobEvents[baseJob()]||[]).filter(fits);
+  const shared=events.filter(e=>e.execIssue&&fits(e)&&(!e.jobs||S.rank<9));
+  return own.concat(shared);
+ }
  function seat(){
   const org=paths[S.job]||[...sector().slice(0,2),"생산기술본부"];
   const company=S.affiliate.split("(")[0];
@@ -150,10 +156,14 @@ const BoardGame=(()=>{
    g.familyCycle=Math.floor(S.turn/36);g.interrupt=familyEvent();
   }
   if(!g.interrupt&&S.rank<10&&g.phase==="review"&&g.eventTurn!==S.turn){
-   const pool=events.filter(e=>e.min===6&&e.max>=S.rank&&/대형 계약 협상|사외이사들의 질문|후배 임원 후보|은퇴 후 삶/.test(e.q));
+   // 사장은 전사 책임을 지므로 이전 실무 직무로 현안을 고정하지 않는다.
+   const pool=executiveIssues();
    if(pool.length){
     g.eventTurn=S.turn;
-    g.interrupt={...pool[(g.eventIndex||0)%pool.length],executive:true};
+    const seen=g.issueHistory||[];
+    const next=pool.find(e=>!seen.includes(e.q))||pool.slice().sort((a,b)=>seen.lastIndexOf(a.q)-seen.lastIndexOf(b.q))[0];
+    g.issueHistory=[...seen,next.q].slice(-32);
+    g.interrupt={...next,executive:true};
     g.eventIndex=(g.eventIndex||0)+1;
    }
   }
@@ -161,8 +171,8 @@ const BoardGame=(()=>{
   if(g.interrupt){
    const ev=g.interrupt;
    ask(ev.executive?"임원 현안":ev.isHxIllness||ev.isHxVerdict?"건강 확인":"가족과의 시간",ev.q);
-   ev.c.forEach(([label,fx,line,,action])=>add(label,ev.isHxIllness||ev.isHxVerdict?"치료 결과에 따라 복귀 또는 퇴직":"결정 후 경영 일정으로 복귀",()=>{
-    g.interrupt=null;apply(fx,1);
+   ev.c.forEach(([label,fx,line,people,action])=>add(label,ev.isHxIllness||ev.isHxVerdict?"치료 결과에 따라 복귀 또는 퇴직":"결정 후 경영 일정으로 복귀",()=>{
+    g.interrupt=null;apply(fx,1);if(ev.executive)applyPeople(people);
     const [kind,arg]=(action||"").split(":");
     if(kind==="hxill"||kind==="hxverdict"){
      const end=hxResolveIllnessChoice(kind,arg);

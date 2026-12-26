@@ -60,6 +60,7 @@ const BoardGame=(()=>{
  }
  function init(){
   if(S.gov){
+   S.team=null;S.teamMembers=[];
    const g=S.gov;
    if(g.memory===undefined)g.memory=null;
    if(!g.portfolio){g.portfolio={};const p=g.performance;
@@ -127,10 +128,11 @@ const BoardGame=(()=>{
   const ledger=(pairs)=>'<div class="ggrid">'+pairs.map(([a,b])=>'<div><small>'+esc(a)+'</small><strong>'+esc(b)+'</strong></div>').join("")+'</div>';
   const terms=S.rank===10;
   // 끼어든 사건은 경영 단계와 별도로 저장한다. 복귀 때 이전 결정을 재집행하지 않는다.
-  if(!g.interrupt&&S.hxPending){
+  // 투자 방식 선택과 결제 사이에는 시간이 흐르지 않는다. 진단은 지출 전 승인 단계에 받는다.
+  if(!g.interrupt&&S.hxPending&&g.phase!=="deal"){
    g.interrupt=S.hxPending==="illness"?hxIllnessEvent():hxVerdictEvent();S.hxPending=null;
   }
-  if(!g.interrupt&&S.married&&S.turn>0&&g.familyCycle!==Math.floor(S.turn/36)){
+  if(!g.interrupt&&!S.hxPending&&S.married&&S.turn>0&&g.familyCycle!==Math.floor(S.turn/36)){
    g.familyCycle=Math.floor(S.turn/36);g.interrupt=familyEvent();
   }
   if(!g.interrupt&&S.rank<10&&g.phase==="review"&&g.eventTurn!==S.turn){
@@ -145,7 +147,7 @@ const BoardGame=(()=>{
   if(g.interrupt){
    const ev=g.interrupt;
    ask(ev.executive?"임원 현안":ev.isHxIllness||ev.isHxVerdict?"건강 확인":"가족과의 시간",ev.q);
-   ev.c.forEach(([label,fx,line,,action])=>add(label,"결정 후 경영 일정으로 복귀",()=>{
+   ev.c.forEach(([label,fx,line,,action])=>add(label,ev.isHxIllness||ev.isHxVerdict?"치료 결과에 따라 복귀 또는 퇴직":"결정 후 경영 일정으로 복귀",()=>{
     g.interrupt=null;apply(fx,1);
     const [kind,arg]=(action||"").split(":");
     if(kind==="hxill"||kind==="hxverdict"){

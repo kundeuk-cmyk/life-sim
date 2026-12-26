@@ -86,13 +86,14 @@ try:
  hp=p.evaluate('S.체력')
  run('1/0/1/1')
  assert p.evaluate('S.체력')<hp
- p.evaluate("S.hxPending='illness';BoardGame.enter()")
+ p.evaluate("S.hxPending='illness'")
+ run('1')
  expect('큰 병')
  run('저장하고/trial/경영 체험 이어하기')
  expect('큰 병')
  run('통원 치료')
- expect('기업 인수')
- assert p.evaluate("S.gov.phase==='deal' && S.turn===6")
+ expect('결제 승인')
+ assert p.evaluate("S.gov.phase==='fund' && S.gov.deal===1 && S.turn===6")
  reset('인사 상무')
  for year in range(4):
   p.evaluate('S.gov.market=false;Math.random=()=>0.1')

@@ -2041,22 +2041,20 @@ function score(){const w=jobOf(S.job).w||{성과:0.28,평판:0.22,정치:0.12,�
  const bonus=Math.min(7,core+tendB+battleB+highB); // 합산 상한 +7
  return S.성과*w.성과-(S.성과<45?(45-S.성과)*0.15:0)+S.평판*w.평판+S.정치*w.정치+S.매력*w.매력+S.체력*0.015-(S.체력<25?(25-S.체력)*0.22:0)+S.운*0.05+S.people.boss*0.07+S.배경*0.05
   +bonus+Math.min(2.5,myPeople().length*0.25)+(S.union?-1:0)-((S.hxPromoPenaltyUntil||-99)>S.turn?(S.hxPromoPenaltyAmt||0):0)}
-// 혼인 상태가 승진 심사에 주는 보정. 실제 통계를 게임 수치로 옮긴 것(±1.2~2.2점, 승패를 뒤집지 않는 수준).
-// 남성: 기혼이면 과장급 이상에서 안정감·책임감 시그널 소폭 가점 (한국노동연구원 노동패널).
-// 여성: 중간관리자까지는 불이익 없음, 부장→상무(임원) 문턱에서는 기혼·자녀가 가정 양립 부담으로 소폭 감점, 미혼은 몰입도 가점 (한국여성정책연구원 여성관리자패널).
+// 한빛의 가상 인사 관행과 일·가정 충돌을 분리한다. 수치는 게임용 가정이다.
 function marriagePromoAdj(targetRank){
- if(!S||!(targetRank>=2))return 0;
- if(S.gender==="남성")return S.married?(targetRank>=3?0.9:0.6):0;
- if(targetRank>=6)return S.married?(S.child?-1.0:-0.7):0.6;
- return S.married?0.5:0.4;
+ if(!S||targetRank<2||targetRank>6)return 0;
+ const bias=S.gender==="남성"?(S.married?(targetRank>=3?0.9:0.6):0):
+  targetRank===6?(S.married?(S.child||S.kids?-1:-0.7):0.6):(S.married?0.5:0.4);
+ return Math.round((bias-careConflict())*10)/10;
+}
+function careConflict(){
+ return S.married&&S.가정안정도<45?(S.child||S.kids?2:1):0;
 }
 function marriagePromoNote(targetRank){
- const v=marriagePromoAdj(targetRank);if(!v)return"";
- const sign=(v>0?"+":"")+v.toFixed(1)+"점";
- if(v<0)return `${sign} · ${S.child?"자녀":"기혼"} 부담으로 핵심간부 심사에서 소폭 감점 (여성관리자패널)`;
- if(S.gender==="여성"&&targetRank>=6)return `${sign} · 미혼의 커리어 몰입도 가점 (여성관리자패널)`;
- if(S.gender==="여성")return `${sign} · 중간관리자까지는 혼인 불이익 없음 (여성관리자패널)`;
- return `${sign} · 기혼 안정감·책임감 가점 (노동패널)`;
+ if(targetRank<2||targetRank>6)return "";
+ const v=marriagePromoAdj(targetRank),cost=careConflict();
+ return (v>0?"+":"")+v.toFixed(1)+"점 · 한빛 인사 관행"+(cost?" 및 일·가정 충돌 −"+cost+"점 포함. 가정 안정도 45 이상이면 충돌 해소":"");
 }
 // 임원(상무 이상) 문턱: 체력만으로는 못 넘는다. 성과·평판·핵심 경력·팩트 반박 성공이 필요하다.
 function execRecord(){
@@ -2169,11 +2167,11 @@ function marriageEvent(){
  return null;}
 
 function childEvent(){
- if(S.gender==="여성")return{q:"아이가 태어났다. 육아휴직 사용률은 엄마 72.2%, 아빠 10.2%다. 복귀 후 평가가 걱정된다.",isChild:true,c:[
+ if(S.gender==="여성")return{q:"아이가 태어났다. 팀에서 내 업무를 대신할 사람이 아직 없다. 복귀 후 평가가 걱정된다.",isChild:true,c:[
   ["육아휴직을 1년 쓴다",{체력:5,성과:-8,평판:2,자산:-400},"아이와 보낸 시간이 자산보다 컸다. 복귀 후 자리와 평가를 되찾는 게 숙제다.",{crush:12},"child"],
   ["짧게 쉬고 복귀한다",{성과:1,체력:-9},"몸은 힘들지만 커리어는 지켰다. 경력단절의 문턱을 넘었다.",{crush:-2},"child"],
   ["배우자가 육아휴직을 쓰게 한다",{성과:5,체력:-5,평판:3},"남편이 휴직했다. 드문 선택이라 회사에서도 화제가 됐다.",{crush:8},"child"]]};
- return{q:"아이가 태어났다. 아빠 육아휴직 사용률은 10.2%로 처음 10%를 넘었다. 부서 분위기가 관건이다.",isChild:true,c:[
+ return{q:"아이가 태어났다. 팀에서 아빠가 육아휴직을 쓴 전례가 드물다. 부서 분위기가 관건이다.",isChild:true,c:[
   ["육아휴직을 쓴다",{체력:4,성과:-4,평판:4,자산:-300},"드문 선택이었지만 응원하는 동료가 많았다. 아이와 보낸 시간이 컸다.",{crush:12},"child"],
   ["짧게 쉬고 복귀한다",{성과:2,체력:-6},"몸은 힘들지만 커리어는 지켰다.",{crush:-2},"child"],
   ["배우자에게 맡기고 일한다",{성과:6,체력:-4},"승진 경쟁은 지켰고, 집안 공기는 차가워졌다.",{crush:-12},"child"]]};}
@@ -4518,6 +4516,10 @@ function start(reroll){clearInterval(timer);S=null;syncChrome();document.body.cl
  <button class="gendercard ${draftGender==="남성"?"on":""}" onclick="draftGender='남성';start(false)"><img src="${assetURL('assets/hero-male.png')}" alt="남성 주인공 일러스트" onerror="this.onerror=null;this.src='assets/hero-male.png?v=20261223'"><b>남성</b><span>28세 입사 · 군 복무 후</span></button>
  <button class="gendercard ${draftGender==="여성"?"on":""}" onclick="draftGender='여성';start(false)"><img src="${assetURL('assets/hero-female.png')}" alt="여성 주인공 일러스트" onerror="this.onerror=null;this.src='assets/hero-female.png?v=20261223'"><b>여성</b><span>26세 입사</span></button>
  </div>
+ <details class="sub"><summary>성별과 가정생활이 게임에 미치는 영향</summary>
+ <p>한빛은 가상의 회사입니다. 직장 내 불평등을 경험하도록 설정한 수치이며 실제 통계나 개인의 능력을 뜻하지 않습니다.</p>
+ <p>여성 캐릭터는 급여 계수 0.94, 부장 승진 자리 계수 0.85가 적용됩니다. 상무 심사에서는 기혼 여성 −0.7점(자녀가 있으면 −1점), 미혼 여성 +0.6점, 기혼 남성 +0.9점입니다.</p>
+ <p>과장부터 상무 심사까지 기혼이면 가정 안정도 45 미만에서 1점, 자녀가 있으면 2점이 추가로 빠집니다. 가족과 보내는 시간을 확보해 안정도를 회복하면 이 감점은 사라집니다.</p></details>
  <b>능력치</b>
  <div class="stats" style="margin:12px 0">${Object.keys(a).map(k=>`<div class="stat"><b>${a[k]}</b><span>${k}</span></div>`).join("")}</div>
  <button onclick="start(true)">다시 굴리기</button>
@@ -4811,6 +4813,7 @@ function egmPromoWhy(toFail,coreOK,target){ // 누락 사유가 매번 같은 �
   "심사에서 밀린 이유가 하나로 정리되지 않는다. 그게 더 오래 남는다."][n%4];}
 function promotion(early){clearInterval(timer);S.screen='promotion';if(early)S.earlyTriedRank=S.rank; // 조기 승진 재굴림 차단: 직급당 1회
  const target=S.rank+1,mAdj=marriagePromoAdj(target),sc=score()+(Math.random()*10-5)+mAdj+(target===6?execRecord()*.4:0);
+ if(target===6)S.lastExecReview={age:ageNow(),note:marriagePromoNote(target)};
  const coreOK=target<6||execCoreOK();
  const qualified=sc>=threshold[target]&&coreOK;
  const gq=target>=6?GENDER[S.gender].quotaExec:target===5?GENDER[S.gender].quotaBujang:1;
@@ -5198,7 +5201,7 @@ function ending(kind){clearInterval(timer);clearSave();closeDetail();S.screen='e
  <p class="sub">${S.gender} · ${S.affiliate} · ${S.job} · ${S.partner?`배우자 ${S.partner.name} (${S.partner.type} 결혼${S.partner.route?" · "+S.partner.route:""})`:S.married?"기혼":"미혼"}${S.kids?` · 자녀 ${S.kids}명`:S.noKids?" · 자녀 없음":""} · 주거 ${S.housingType}${S.loan?` · 대출 ${fmtMoney(S.loan)}`:""}${S.secretary?" · 비서실 경력":""}${S.overseas?" · 해외파견":""}${S.study?" · 해외유학":""}<br>
  직장인 유형: <b>${escHtml(workerType().name)}</b> · 성향: <b>${tendTitle()}</b> (${tendLabel("원칙",S.tend.원칙)} · ${tendLabel("도전",S.tend.도전)} · ${tendLabel("조직",S.tend.조직)})${S.hxIllCount?` · 큰 병 ${S.hxIllCount}회 · 건강 휴직 ${S.hxLeaveCount||0}회`:""}${S.married?` · 가정 안정도 ${Math.round(S.가정안정도)}`:""}${S.selfInvestCount||S.healthInvestCount?` · 자기계발 투자 ${S.selfInvestCount}회 · 건강 관리 누적 ${S.healthInvestCount}회(방침 유지 포함)`:""} · 소속 티어 ${tierLabel[tierOf(S.affiliate)]}${S.battleWins?` · 반박 성공 ${S.battleWins}회`:""}<br>
  숨은 수치 공개: 집안배경 ${S.배경} · 운 ${S.운}. 승진 판정에 조용히 섞여 있었습니다.<br>
- 혼인 상태(${S.married?"기혼"+(S.child?"·자녀 있음":""):"미혼"})가 임원 심사에 준 보정: <b>${(marriagePromoAdj(6)>0?"+":"")+marriagePromoAdj(6).toFixed(1)}점</b> — 남성 기혼 가점(노동패널) vs 여성 기혼 감점·미혼 가점(여성관리자패널)을 그대로 반영했습니다.</p>
+ ${S.lastExecReview?`상무 심사 당시(${S.lastExecReview.age}세) 가정 관련 보정 · ${escHtml(S.lastExecReview.note)}`:"기록된 상무 심사 보정 없음"}</p>
  ${trendChartSVG()}
  <b>연도별 평가 등급</b><div class="timeline">${S.yearGrades.length?S.yearGrades.map(g=>`${g.year}년차(${g.age}세·${g.rank}) ${g.grade}`).join(" · "):"기록 없음"}</div>
  <b>내 사람</b><div class="timeline">${myPeople().length?myPeople().map(c=>`· ${c.name} (${c.job} · ${stageLabel(c)} · 인연 ${Math.round(c.bond)})`).join("<br>"):"내 사람 단계에 오른 사람이 없었다."}</div>

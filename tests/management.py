@@ -191,6 +191,19 @@ try:
  assert p.evaluate("loadGame().S.turn===S.turn && S.turn>0")
  p.evaluate('clearInterval(timer);S.rank=5;S.성과=1;S.평판=1;S.execFails=0;promotion(false)')
  expect('주요 원인')
+ assert p.evaluate('''()=>{
+  const prev=S;
+  try {
+   S={...prev,gender:'여성',married:true,child:false,kids:0,가정안정도:60};
+   if(marriagePromoAdj(6)!==-.7)return false;
+   S.kids=1;S.가정안정도=44;
+   if(marriagePromoAdj(6)!==-3)return false;
+   S.gender='남성';
+   if(marriagePromoAdj(6)!==-1.1)return false;
+   S.가정안정도=45;
+   return marriagePromoAdj(6)===.9;
+  } finally {S=prev}
+ }''')
  print('OK',sum(clicked.values()),flush=True)
 finally:
  if errors: print('ERRORS',errors)

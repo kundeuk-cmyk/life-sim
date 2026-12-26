@@ -83,6 +83,7 @@ const BoardGame=(()=>{
    S.team=null;S.teamMembers=[];
    const g=S.gov;
    if(g.memory===undefined)g.memory=null;
+   if(g.ran===undefined)g.ran=S.rank===9&&(g.history||[]).some(x=>x.startsWith("선임 실패"));
    if(!g.portfolio){g.portfolio={};const p=g.performance;
     if(p?.firm!=null)g.portfolio[p.firm]={...p,term:g.term-Number(g.phase!=="successor"&&g.phase!=="lobby"&&g.phase!=="vote"&&g.phase!=="tie"),count:1};
    }
@@ -129,6 +130,22 @@ const BoardGame=(()=>{
   Object.assign(S.gov,{phase:"policy",term:1,half:0});
  }
  // 금액은 억원. 자체 개발의 후속 비용 18억은 결산 단계에서 별도 차감한다.
+ // 평균 80점은 후보 자격이다. 점수가 높을수록 자리를 얻기 쉽지만 확정은 없다.
+ function seatOdds(avg){return avg<80?0:Math.min(.5,.16+(avg-80)*.04)}
+ // 사장의 회장 도전. 조건을 갖춘 주주도 대개 기존 후보를 지지한다. 확률은 게임용 가정이다.
+ const leanOdds=[.08,.25],coldOdds=.03;
+ function supportOdds(yes){return yes.map((ok,i)=>ok?leanOdds[i?1:0]:coldOdds)}
+ function winOdds(r){
+  if(!r.valid)return 0;
+  const p=supportOdds(r.yes);let sum=0;
+  for(let mask=0;mask<1<<voters.length;mask++){
+   let chance=1,votes=0;
+   voters.forEach((x,i)=>{const on=mask>>i&1;chance*=on?p[i]:1-p[i];if(on)votes+=x[1]});
+   if(votes>=51)sum+=chance;
+  }
+  return sum;
+ }
+ const percent=x=>x<=0?"0%":x<.01?"1% 미만":"약 "+Math.round(x*100)+"%";
  function returns(boom,policy){
   return boom?[96,41,48,0]:[42,26,policy===2?49:26,0];
  }
@@ -204,7 +221,7 @@ const BoardGame=(()=>{
    tag=g.year+"년차 · "+role;
    if(phase==="alliance"){
     ask("회장과의 독대",boss+"의 임기는 1년 남았다. “내 연임을 도와주겠나? 다음 투자에서 자네 손을 들어주지.” "+chief[1]+"을 중시하는 회장이다.");
-    [["연임을 공개 지지한다","출마를 접고 차기 투자권을 요구한다."],["후계자 지명을 협상한다","회장의 우선 사업을 지키는 조건으로 추천을 요청한다."],["직접 출마하겠다고 밝힌다","회장과 거리를 두고 이사·주주와 연대한다."],["중립을 지킨다","대표로 남아 독자 경영을 이어가거나 다음 경선을 준비한다."]].forEach(([a,b],i)=>add(a,b,()=>{
+    [["연임을 공개 지지한다","출마를 접고 차기 투자권을 요구한다."],["후계자 지명을 협상한다","회장의 우선 사업을 지키는 조건으로 추천을 요청한다."],["직접 출마하겠다고 밝힌다","회장과 거리를 두고 이사·주주와 연대한다."],["중립을 지킨다","대표로 남아 독자 경영을 이어가거나 다음 경선을 준비한다."]].forEach(([a,b],i)=>(g.ran&&(i===1||i===2))||add(a,b,()=>{
      g.path=i;g.trust=cap(g.trust+[16,6,-14,0][i]);move("board");return "대면 신뢰 "+g.trust+"점. 이 약속은 주총 때 다시 확인한다."}));
    }else if(phase==="board"){
     const agenda=g.currentAgenda;
@@ -217,7 +234,7 @@ const BoardGame=(()=>{
     ask("집행 점검 · "+(g.market?"추가 집행 가능성":"일정 축소 가능성"),"이사회에 약속한 안은 ‘"+g.promise+"’. "+" 아직 확정 전이다. 최근 징후가 맞을 가능성은 약 3분의 2다.");
     ["원안 유지","남은 예산 동결","다른 부문에 인력 재배치"].forEach((l,i)=>add(l,["약속 우선 · 수요가 줄면 손실 감수","현금 우선 · 기회비용 발생","전환 비용 발생 · 숙련 인력 유지"][i],()=>{
      g.act=i;g.actual=Math.random()<.66?g.market:!g.market;
-     g.business=(g.actual?[[35,14,25],[23,12,19],[29,19,26]]:[[8,22,19],[16,26,20],[15,25,28]])[g.bet][i];
+     g.business=(g.actual?[[35,14,25],[23,12,19],[26,16,21]]:[[8,22,19],[16,26,20],[13,23,22]])[g.bet][i];
      move("report",6);return "사업 성과 "+g.business+"/35 · "+l}));
    }else if(phase==="report"){
     ask("회장 대면보고 · "+boss,"“"+g.promise+" 약속, 지금도 책임질 수 있나?” "+context[(g.actual??g.market)?6:5]+" 이후 사업 성과는 "+g.business+"/35다. 회장은 "+chief[1]+"을 중시한다.");
@@ -240,16 +257,18 @@ const BoardGame=(()=>{
      add("후임에게 대표직을 넘기고 퇴임","커리어 종료",()=>finish("회사를 남긴 사장"));
     }else{
      const back=g.path===0,won=g.trust>=55&&g.score>=75;
-     ask("사장단 · 승계의 시간",back?"현 회장 연임 "+(won?"성공. 약속한 투자권을 받았다.":"실패. 새 회장이 사업을 재검토한다."):"회장 신뢰 "+g.trust+" · 경영 평가 "+g.score+" · 사장은 출마를 직접 선택해야 한다.");
-     if(!back&&g.path!==3)add("후보 등록 및 주주 설득","회장 지지는 이사회에 유리하다. 독자 출마는 주주 연대에 유리하다.",()=>{g.lead=0;g.firm=0;g.policy=g.bet;g.audit=false;g.gain=g.score-75;g.heir=false;g.missionOK=g.score>=80;move("lobby");return "사장 경영 기록을 들고 경선에 나섰다."});
+     ask("사장단 · 승계의 시간",back?"현 회장 연임 "+(won?"성공. 약속한 투자권을 받았다.":"실패. 새 회장이 사업을 재검토한다."):"회장 신뢰 "+g.trust+" · 경영 평가 "+g.score+(g.ran?" · 회장 도전은 이미 끝났다. 남은 임기는 대표로 일한다.":" · 회장 도전은 한 번뿐이다. 지금 나설지 직접 정한다."));
+     if(!back&&g.path!==3&&!g.ran)add("후보 등록 및 주주 설득","회장 도전은 평생 한 번이다. 표결 전에는 철회할 수 있다.",()=>{g.lead=0;g.firm=0;g.policy=g.bet;g.audit=false;g.gain=g.score-75;g.heir=false;g.missionOK=g.score>=80;move("lobby");return "사장 경영 기록을 들고 경선에 나섰다."});
      add("사장으로 한 해 더 경영","임기 목표를 다시 정한다. 불출마는 탈락으로 세지 않는다.",()=>{
       if(back&&won)g.cash+=8;
       if(!back||!won){g.owner=(g.owner+1)%3;g.trust=50}g.mandate=3;newYear();return (back&&won?"현 회장 연임 · 공동 투자권 8억 확보":"새 회장 취임")+" · 그룹 투자 여력 "+g.cash+"억"});
      add("후임에게 대표직을 넘기고 퇴임","커리어 종료",()=>finish("회사를 남긴 사장"));
      }
     }else{
-     const ready=g.marks.length%2===0,pass=ready&&avg>=80;
-     ask("연간 평가 · "+g.score+"점",ready?"최근 두 해 평균 "+avg+"점 · 기준 80점. "+(pass?ranks[S.rank+1]+" 승진 확정":g.marks.length>=4?"임기가 끝났다.":"2년 뒤 마지막 심사다."):"다음 평가와 평균 80점 이상이면 승진한다.");
+     const ready=g.marks.length%2===0,eligible=ready&&avg>=80;
+     if(eligible&&g.seat?.turn!==S.turn)g.seat={turn:S.turn,won:Math.random()<seatOdds(avg)};
+     const pass=eligible&&g.seat.won,next=ranks[S.rank+1];
+     ask("연간 평가 · "+g.score+"점",ready?"최근 두 해 평균 "+avg+"점 · 후보 기준 80점. "+(pass?next+" 자리를 얻었다.":(eligible?"후보에는 올랐지만 "+next+" 자리는 다른 사람에게 돌아갔다. ":"")+(g.marks.length>=4?"임기가 끝났다.":"2년 뒤 마지막 심사다.")):"다음 평가와 평균 80점 이상이면 "+next+" 후보가 된다. 평균이 높을수록 자리를 얻기 쉽다.");
      if(ready&&!pass&&g.marks.length>=4){
       add("고문 발령을 받아들인다","퇴직금 정산 후 고문으로 2년 근무",()=>acceptAdvisor());
       add("임기를 마치고 퇴임","커리어 종료",()=>finish("임원 임기 종료"));
@@ -365,29 +384,29 @@ const BoardGame=(()=>{
      g.heir=false;g.rival=g.xp.indexOf(Math.max(...g.xp));move("lobby",6);return "공개 경쟁 · "+g.names[g.rival]+" 출마"});
    }
   }
+  function forecast(i){
+   const challenger=terms?Math.max(0,g.xp[g.rival]-Math.max(0,g.loyal[g.rival])):0;
+   const pressure=terms?Math.floor(challenger/2)+Math.floor((g.term-1)/2)+Number(g.term>=3&&!g.heir):0;
+   const seats=Math.max(0,Math.min(9,2+Number(g.score>=70)+Number(g.score>=85)+Number(g.heir||!terms&&g.trust>=65)+Number(i===0)+Number(g.audit)-Number(terms&&!g.heir&&g.term>=2)-pressure));
+   const yes=[terms?g.heir&&g.score>=65&&pressure<4:g.trust>=60&&g.path===1,
+     g.score>=(terms?70+2*(g.term-1):85)&&g.cash>=45,(g.gain>0||g.policy===0&&g.score>=65)&&pressure<4,
+     g.dividend!==false&&g.cash>=55&&g.term<4||g.dividend!==false&&g.cash>=90,(g.missionOK||g.policy===3)&&pressure<3,
+     g.audit||i===0||i===2||!terms&&g.path===2,i===1||g.score>=85&&pressure<1||i===2];
+   const votes=voters.reduce((v,x,j)=>v+(yes[j]?x[1]:0),0);
+   const joint=(yes[1]?18:0)+(yes[5]?10:0)+(yes[6]?8:0)+(yes[2]?16:0);
+   return {yes,votes,seats,joint,valid:seats>=5||joint>=15};
+  }
   if(phase==="lobby"){
-   ask("주총 전 마지막 협상","상대 후보 · "+(terms?g.names[g.rival]:boss)+" / 경영 평가 "+g.score+"점. 이사회 추천은 5석, 비추천 출마는 공동 발의 15표, 당선은 51표가 필요하다.");
-   function forecast(i){
-    const challenger=terms?Math.max(0,g.xp[g.rival]-Math.max(0,g.loyal[g.rival])):0;
-    const pressure=terms?Math.floor(challenger/2)+Math.floor((g.term-1)/2)+Number(g.term>=3&&!g.heir):0;
-    const seats=Math.max(0,Math.min(9,2+Number(g.score>=70)+Number(g.score>=85)+Number(g.heir||!terms&&g.trust>=65)+Number(i===0)+Number(g.audit)-Number(terms&&!g.heir&&g.term>=2)-pressure));
-    const yes=[terms?g.heir&&g.score>=65&&pressure<4:g.trust>=60&&g.path===1,
-      g.score>=70+(terms?2*(g.term-1):0)&&g.cash>=45,(g.gain>0||g.policy===0&&g.score>=65)&&pressure<4,
-      g.dividend!==false&&g.cash>=55&&g.term<4||g.dividend!==false&&g.cash>=90,(g.missionOK||g.policy===3)&&pressure<3,
-      g.audit||i===0||i===2||!terms&&g.path===2,i===1||g.score>=85&&pressure<1||i===2];
-    const votes=voters.reduce((v,x,j)=>v+(yes[j]?x[1]:0),0);
-    const joint=(yes[1]?18:0)+(yes[5]?10:0)+(yes[6]?8:0)+(yes[2]?16:0);
-    return {yes,votes,seats,joint,valid:seats>=5||joint>=15};
-   }
+   ask("주총 전 마지막 협상","상대 후보 · "+(terms?g.names[g.rival]:boss)+" / 경영 평가 "+g.score+"점. 이사회 추천은 5석, 비추천 출마는 공동 발의 15표, 당선은 51표가 필요하다."+(terms?"":" 회장 자리는 대개 창업가 쪽 후보가 잇는다. 도전은 이번 한 번뿐이다."));
    const talks=["독립 감사 수용","소액주주 설명회"];
    if(S.정치>=70&&g.cash>=65)talks.push("공동 공약 · 정보 공개와 고용 기금 10억");
    body="<p>정치 "+Math.round(S.정치)+" · 70 이상과 현금 65억 이상이면 공동 공약을 협상한다. 경쟁 후보의 독립 실적이 높으면 이사와 주주가 돌아선다.</p>";
    talks.forEach((l,i)=>{
     const r=forecast(i);
-    add(l,"예상 추천 "+r.seats+"/9 · 공동 발의 "+r.joint+"% · 지지 "+r.votes+"%",()=>{
+    add(l,"예상 추천 "+r.seats+"/9 · 공동 발의 "+r.joint+"% · "+(terms?"지지 "+r.votes+"%":"당선 가능성 "+percent(winOdds(r))),()=>{
      g.beforeAudit=g.audit;if(i===2)g.cash-=10;g.election=r;g.audit=g.audit||i!==1;g.lobby=i;move("vote");return l+" · 주총 안건 확정 전"});
    });
-   add(terms?"후계자에게 넘기고 출마하지 않는다":"경선 불참 · 계열사 대표 유임",terms?"후임의 첫해를 확인하고 퇴임":"출마를 철회해도 기존 사업은 계속된다.",()=>{
+   add(terms?"후계자에게 넘기고 출마하지 않는다":"경선 불참 · 계열사 대표 유임",terms?"후임의 첫해를 확인하고 퇴임":"표결 전 철회는 도전으로 세지 않는다.",()=>{
     if(terms){
      months(6);
      const pick=g.heir&&g.xp[g.rival]>=1?g.rival:g.xp.indexOf(Math.max(...g.xp));
@@ -397,14 +416,20 @@ const BoardGame=(()=>{
   }
   if(phase==="vote"){
    const r=g.election;
-   ask("주주총회 · "+(terms?g.term+1+"기 도전":"회장 선임"),"이사회 "+r.seats+" 대 "+(9-r.seats)+" · "+(r.seats>=5?"추천":r.valid?"주주 공동 발의로 출마 가능":"추천과 공동 발의 모두 부족")+" / 의결권 "+r.votes+" 대 "+(100-r.votes));
-   const reasons=[terms?"후계 지명·평가 65":"합의 승계·신뢰 60","현금 45억·평가 "+(70+(terms?2*(g.term-1):0)),"투자 수익·성장","배당·현금 "+(g.term<4?55:90)+"억","미션·고용","독립 검증","설명회·우수 평가"];
-   body=voters.map(([name,v],i)=>'<div class="grow"><span>'+name+' '+v+'% · '+reasons[i]+'</span><b>'+(r.yes[i]?"지지":"반대")+'</b></div>').join("");
+   ask("주주총회 · "+(terms?g.term+1+"기 도전":"회장 선임"),"이사회 "+r.seats+" 대 "+(9-r.seats)+" · "+(r.seats>=5?"추천":r.valid?"주주 공동 발의로 출마 가능":"추천과 공동 발의 모두 부족")+(terms?" / 의결권 "+r.votes+" 대 "+(100-r.votes):" / 당선 가능성 "+percent(winOdds(r))+". 표결하면 다시 도전할 수 없다."));
+   const reasons=[terms?"후계 지명·평가 65":"합의 승계·신뢰 60","현금 45억·평가 "+(terms?70+2*(g.term-1):85),"투자 수익·성장","배당·현금 "+(g.term<4?55:90)+"억","미션·고용","독립 검증","설명회·우수 평가"];
+   body=voters.map(([name,v],i)=>'<div class="grow"><span>'+name+' '+v+'% · '+reasons[i]+'</span><b>'+(terms?(r.yes[i]?"지지":"반대"):r.yes[i]?"설득 중":"반대 우세")+'</b></div>').join("");
    add("협상 단계로 돌아가기","표결하기 전 공약과 지지 조건을 다시 확인한다.",()=>{
     if(g.lobby===2)g.cash+=10;
     g.audit=g.beforeAudit;move("lobby");return "직전 협상을 다시 검토한다."});
-   add(r.valid?"표결 확정":"출마 무산 확인","51표 이상 선임 · 50표는 재심",()=>{
-    if(terms)months(6);
+   add(r.valid?"표결 확정":"출마 무산 확인",terms?"51표 이상 선임 · 50표는 재심":"51표 이상 선임 · 낙선해도 사장 임기는 이어진다",()=>{
+    if(!terms){
+     g.ran=true;
+     const yes=supportOdds(r.yes).map(p=>Math.random()<p);
+     g.election={...r,yes,votes:voters.reduce((v,x,j)=>v+(yes[j]?x[1]:0),0)};
+     return resolve(r.valid&&g.election.votes>=51);
+    }
+    months(6);
     if(r.valid&&r.votes===50){move("tie");return "50 대 50 · 대행 체제에서 한 번 더 심의한다."}
     return resolve(r.valid&&r.votes>=51)});
   }
@@ -424,7 +449,7 @@ const BoardGame=(()=>{
     return label+(g.boardBlocked?" · 이사회 반대로 대형 투자 재심 필요":" · 다음 임기 시작");
    }
    if(terms)return finish("연임 실패 · "+g.names[g.rival]+" 신임 회장");
-   g.trust=35;g.year++;g.mandate=3;g.market=Math.random()<.5;move("board");return label+" · 사장직은 유지한다.";
+   g.trust=35;g.year++;g.mandate=3;g.market=Math.random()<.5;move("board");return label+" · 사장직은 유지한다. 회장 도전은 끝났다.";
   }
   if(!actions.length)throw Error("경영 단계 오류 "+phase);
   const metrics=terms?[["가용 현금",g.cash+"억"],["상환 예정",g.debt+"억"],["평가",g.score+"점"]]:[["회장 신뢰",g.trust],["평가",g.score+"점"],["순자산",fmtShortAsset(netAssets())]];

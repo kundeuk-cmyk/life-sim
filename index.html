@@ -246,7 +246,7 @@ body.tier-chairman .sticky-hud{border-bottom:3px solid #b08a2e}
 <p class="sub">대기업 신입으로 입사해 60세까지 살아갑니다. 한 판 약 30분, 선택 약 100번. 신입 1,000명 중 임원은 약 7명입니다.</p>
 <div id="app"></div>
 </div>
-<script src="management.js?v=6"></script>
+<script src="management.js?v=7"></script>
 <script src="assets-embedded.js?v=03a70eae4c"></script>
 <script>if(typeof assetURL!=="function"){var assetURL=function(p){return p;};} // 배포본은 assets-embedded.js가 내장 이미지로 바꿔준다. 로컬은 assets/ 파일 그대로.
 const $=id=>document.getElementById(id);
@@ -841,7 +841,7 @@ const ACTIONS=[
  {id:"prep",icon:"🚀",short:"준비",tip:"커리어 준비도↑ · 이직·창업 문턱 · 성과·체력·지출 소폭↓",name:"이직·창업 준비",desc:"외부 네트워크와 포트폴리오를 쌓는다. ‘커리어 준비도’가 오르고 스카우트·창업·조기 은퇴·교수 전직의 문이 열린다. 이번 달 성과는 잠시 주춤.",fx:{성과:-2,체력:-3,자산:-50}}
 ];
 const ENDINGS={
- chairman:{title:"회장으로 은퇴",emoji:"👑",line:"신입사원에서 회장까지. 1,000명 중 7명도 닿지 못하는 자리, 그 위까지 갔다. 은퇴 후에는 명예회장·고문 제안이 이어졌다.",hint:"사장 경선에 출마해 의결권 51표 이상으로 회장에 선임된다."},
+ chairman:{title:"회장으로 은퇴",emoji:"👑",line:"신입사원에서 회장까지. 1,000명 중 7명도 닿지 못하는 자리, 그 위까지 갔다. 은퇴 후에는 명예회장·고문 제안이 이어졌다.",hint:"사장이 된 뒤 단 한 번의 경선에서 의결권 51표 이상을 얻으면 열린다."},
  execRetire:{title:"임원으로 명예롭게 퇴임",emoji:"🎖️",line:"임원의 자리에서 물러난다. 고문 제안도 있었지만, 깨끗이 떠나는 길을 택했다.",hint:"상무·전무·부사장에서 두 번 연속 정기 심사 탈락 뒤 고문 없이 퇴임하면 열린다."},
  retire:{title:"정년퇴직",emoji:"🕰️",line:"한 회사에서 커리어를 마쳤다. 대기업 정규직 평균 근속 12.14년보다 훨씬 길게 버텼다.",hint:"60세까지 은퇴하지 않고 자리를 지키면 열린다."},
  advisor:{title:"고문으로 마무리",emoji:"🪑",line:"임원을 지낸 뒤 고문으로 물러난다. 회사에 이름을 남기는 은퇴 경로다.",hint:"상무·전무·부사장에서 두 번 연속 정기 심사 탈락 뒤 고문 발령을 받아들이면 열린다."},
@@ -5555,7 +5555,7 @@ function promotion(early){clearInterval(timer);S.screen='promotion';if(early)S.e
   S.timeline.push(`${age}세 · ${ranks[target]} 승진${early?" (조기 승진)":""}`);S.promoAdvice=null;
   if(target===1)S.delegateOffer=true; // 첫 승진의 새 권한: 후배에게 맡길 수 있게 된다
   if(target===4&&S.teamLeadTurn==null){S.teamLeadTurn=S.turn;S.title="팀장";S.timeline.push(`${age}세 · 팀장 보직 부여 (입사 ${S.turn}개월차)`);} // 직급과 보직을 분리해 기록한다
-  S.mood="cheer";body=`<h1>${ranks[target]} 승진${early?" (조기 승진)":""}</h1><p class="sub">${["발표 명단에 이름이 있다. 단톡방에 축하가 쏟아지고, 동기 중 몇 명은 조용하다.","명단에서 이름을 두 번 확인했다. 축하 전화가 이어지고, 집에 먼저 알렸다.","인사 발령 메일이 왔다. 새 명함이 나오기 전부터 책임이 먼저 왔다.","발표가 나자 팀원들이 먼저 축하했다. 어깨가 무거워지는 기분이었다."][target%4]} 세전 연봉은 ${fmtMoney(currentSalary())} 구간, 세후 월 실수령은 약 ${fmtMoney(monthlyNetPay())}이다. 세금 구간이 올라 인상 체감은 세전 숫자보다 작다.${target===6?" 드디어 임원이다. 신입 1,000명 중 약 7명의 길에 들어섰다. 해마다 이사회와 회장에게 보고한다. 2년 단위로 두 번 심사하며 두 해 평균 80점이 승진 기준이다.":target>=7&&target<10?" 임원 계약이 새로 시작됐다. 이 직급에서도 심사는 두 번, 총 4년이 상한이다.":target===10?" 회장이다. 신입사원이 여기까지 왔다.":""}</p>`}
+  S.mood="cheer";body=`<h1>${ranks[target]} 승진${early?" (조기 승진)":""}</h1><p class="sub">${["발표 명단에 이름이 있다. 단톡방에 축하가 쏟아지고, 동기 중 몇 명은 조용하다.","명단에서 이름을 두 번 확인했다. 축하 전화가 이어지고, 집에 먼저 알렸다.","인사 발령 메일이 왔다. 새 명함이 나오기 전부터 책임이 먼저 왔다.","발표가 나자 팀원들이 먼저 축하했다. 어깨가 무거워지는 기분이었다."][target%4]} 세전 연봉은 ${fmtMoney(currentSalary())} 구간, 세후 월 실수령은 약 ${fmtMoney(monthlyNetPay())}이다. 세금 구간이 올라 인상 체감은 세전 숫자보다 작다.${target===6?" 드디어 임원이다. 신입 1,000명 중 약 7명의 길에 들어섰다. 해마다 이사회와 회장에게 보고한다. 2년 단위로 두 번 심사한다. 두 해 평균 80점이면 승진 후보가 되고, 자리를 두고 경쟁한다.":target>=7&&target<10?" 임원 계약이 새로 시작됐다. 이 직급에서도 심사는 두 번, 총 4년이 상한이다.":target===10?" 회장이다. 신입사원이 여기까지 왔다.":""}</p>`}
  else{S.mood="sad";if(!early){S.misses++;S.totalMiss++;if(target===6)S.execFails=(S.execFails||0)+1;if(S.rank>=6)S.execTermFails=(S.execTermFails||0)+1;}
   // 부장 임원 심사와 임원 직급 심사는 2년 단위: 탈락하면 다음 심사는 2년 뒤. 그 외 직급은 12개월 뒤 재심사.
   S.inRank=early?Math.floor(cycleQ[S.rank]*2/3)+6:(target===6||S.rank>=6)?0:Math.max(0,cycleQ[S.rank]-12); // 임원 심사는 2년 단위: 탈락하면 다음 심사는 2년 뒤

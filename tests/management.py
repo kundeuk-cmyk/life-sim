@@ -52,6 +52,8 @@ try:
  reset('인사 상무')
  p.evaluate('S.gov.market=false;Math.random=()=>0.25')
  run('1/1/0');expect('임원 현안');run('0');expect('연간 평가')
+ # 80점은 후보 기준이고 자리는 경쟁이다. 승진 경로는 자리를 얻는 난수로 고정한다.
+ p.evaluate('Math.random=()=>0.1')
  run('0/1/0/0/0/0')
  assert p.evaluate('S.rank===7')
  recap('직급심사')
@@ -67,6 +69,36 @@ try:
  recap('지지')
  reset("사장");run('2/1/2/0/0/후보 등록/소액주주')
  expect('주주총회');run('표결 확정');recap('경선')
+ assert p.evaluate('S.gov.ran===true')
+ # 후보 기준을 넘어도 자리가 없으면 탈락하고, 다시 열어도 결과가 바뀌지 않는다.
+ reset('인사 상무')
+ p.evaluate("S.gov.marks=[88,88];S.gov.score=88;S.gov.phase='review';S.gov.eventTurn=S.turn;Math.random=()=>0.99;BoardGame.enter();saveGame()")
+ expect('자리는 다른 사람에게');expect('2년 뒤 마지막 심사')
+ run('저장하고/trial/기존 임원 기록 이어하기')
+ p.evaluate('Math.random=()=>0;BoardGame.enter()')
+ expect('자리는 다른 사람에게')
+ # 회장 도전은 한 번뿐이다. 철회는 세지 않고, 낙선하면 다음 임기에 다시 등록할 수 없다.
+ for luck,rank in ((.99,9),(0,10)):
+  reset('사장')
+  p.evaluate("Object.assign(S.gov,{phase:'review',score:90,trust:70,path:1,mandate:1,eventTurn:S.turn});BoardGame.enter()")
+  run('후보 등록');expect('당선 가능성');run('경선 불참')
+  assert not p.evaluate('!!S.gov.ran')
+  p.evaluate("Object.assign(S.gov,{phase:'review',score:90,trust:70,path:1,mandate:1,eventTurn:S.turn});BoardGame.enter()")
+  run('후보 등록/독립 감사');expect('다시 도전할 수 없다')
+  p.evaluate('v=>{Math.random=()=>v}',luck)
+  run('표결 확정')
+  assert p.evaluate('S.rank')==rank
+  if rank==9:
+   expect('회장 도전은 끝났다')
+   p.evaluate("Object.assign(S.gov,{phase:'alliance',mandate:1});BoardGame.enter()")
+   assert p.get_by_role('button',name=re.compile('^(후계자 지명|직접 출마)')).count()==0
+   run('중립을 지킨다');assert p.evaluate('S.gov.path===3')
+   p.evaluate("Object.assign(S.gov,{phase:'review',score:90,path:1,mandate:1,eventTurn:S.turn});BoardGame.enter()")
+   assert '후보 등록' not in p.locator('body').inner_text()
+   # 낙선 기록만 있는 이전 저장도 재출마할 수 없다.
+   p.evaluate('delete S.gov.ran;BoardGame.enter()')
+   assert p.evaluate('S.gov.ran') is True
+ recap('회장 도전 1회')
  reset("회장")
  # A2: 불황 인수에서는 공동 발의가 무산될 수 있어 표결 복원은 호황에서 검증한다.
  p.evaluate("Math.random=()=>0.25")

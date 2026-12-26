@@ -149,7 +149,16 @@ try:
  $("app").innerHTML=head()+eventScreenHTML(currentEvent);saveGame()''')
  fingerprint="JSON.stringify([ageNow(),S.rank,S.characters,currentEvent.q])"
  initial=p.evaluate(fingerprint)
+ def candidate():
+  # 이직 사건 후 저장을 복제해 회장 취임 시점으로 이동한다. 실제 승진 확률 시험과 분리.
+  p.evaluate('''window.savedState=JSON.stringify(S);S.practice=10;S.rank=10;S.inRank=0;BoardGame.enter()''')
+  run('1/9')
+  info=p.evaluate('[S.gov.memory,S.gov.loyal[S.gov.memory.field]]')
+  p.evaluate('S=JSON.parse(window.savedState)')
+  return info
  run('응원하며')
+ a=candidate()
+ expect('이직할 때 응원')
  p.evaluate("ending('leave')")
  expect('이때로 돌아가기')
  prior=p.evaluate('localStorage.getItem(BoardGame.practiceKey)')
@@ -158,6 +167,10 @@ try:
  p.reload();run('갈림길 이어하기')
  assert initial==p.evaluate(fingerprint)
  run('연봉 인상')
+ other=candidate()
+ expect('집행 권한을 보장')
+ assert a[0]['id']==other[0]['id'] and a[1]==2 and other[1]==-1
+ assert not a[0]['autonomy'] and other[0]['autonomy']
  p.evaluate("ending('retire')")
  expect('두 번의 마지막 출근')
  p.reload();expect('두 번의 마지막 출근')

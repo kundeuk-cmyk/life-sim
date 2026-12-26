@@ -41,9 +41,27 @@ const BoardGame=(()=>{
   if(loadGame(practiceKey)&&!confirm("기존 경영 체험을 새 체험으로 바꿀까요? 일반 커리어는 보존됩니다."))return;
   createGame(rank===6?2:0,rank);
  }
+ function rememberedCandidate(){
+  // 이름 대신 사건에 기록된 인물 ID로 찾는다. 기록이 없으면 추측하지 않는다.
+  for(const e of [...(S.choiceLedger||[])].reverse()){
+   const match=/^bond:(\d+):/.exec(e.tag||"");
+   if(!match)continue;
+   const c=charById(match[1]);
+   if(!c?.met)continue;
+   const left=e.choice==="응원하며 보내고 인연을 잇는다"&&c.status==="이직"&&c.helped>0;
+   const stayed=e.choice==="연봉 인상 카드로만 붙잡는다"&&c.status==="재직"&&c.hurt>0;
+   const coached=e.choice==="성장 경로를 함께 그려 붙잡는다"&&c.status==="재직"&&c.helped>0;
+   if(!left&&!stayed&&!coached)continue;
+   const line=left?"이직할 때 응원해 주셨죠. 다시 같이 일하고 싶습니다.":coached?"그때 함께 짠 성장 계획을 기억합니다.":"그땐 연봉 얘기만 하셨죠. 이번에는 집행 권한을 보장해 주십시오.";
+   const field=/재무|전략|법무/.test(c.job)?1:/영업|홍보|대관/.test(c.job)?2:0;
+   return {id:c.id,name:c.name,job:c.job,field,line,autonomy:stayed};
+  }
+  return null;
+ }
  function init(){
   if(S.gov){
    const g=S.gov;
+   if(g.memory===undefined)g.memory=null;
    if(!g.portfolio){g.portfolio={};const p=g.performance;
     if(p?.firm!=null)g.portfolio[p.firm]={...p,term:g.term-Number(g.phase!=="successor"&&g.phase!=="lobby"&&g.phase!=="vote"&&g.phase!=="tie"),count:1};
    }
@@ -51,8 +69,15 @@ const BoardGame=(()=>{
   }
   const people=metChars().filter(c=>c.status==="재직").sort((a,b)=>b.bond-a.bond);
   let names=[...new Set([...people.map(c=>c.name),"김민준","이서윤","박지훈"])].slice(0,3);
-  S.gov={portfolio:{},phase:S.rank===10?"policy":S.rank===9?"alliance":"board",year:1,term:1,half:0,score:65,trust:50,
-   owner:Math.floor(Math.random()*3),market:Math.random()<.5,marks:[],last:"",names,cash:100,debt:0,history:[], mandate:1,loyal:[0,0,0],xp:[0,0,0],rival:1};
+  const memory=rememberedCandidate();
+  const loyal=[0,0,0];
+  if(memory){
+   names=[...new Set([...names,"김민준","이서윤","박지훈"])].filter(n=>n!==memory.name).slice(0,2);
+   names.splice(memory.field,0,memory.name);
+   loyal[memory.field]=memory.autonomy?-1:2;
+  }
+  S.gov={memory,portfolio:{},phase:S.rank===10?"policy":S.rank===9?"alliance":"board",year:1,term:1,half:0,score:65,trust:50,
+   owner:Math.floor(Math.random()*3),market:Math.random()<.5,marks:[],last:"",names,cash:100,debt:0,history:[], mandate:1,loyal,xp:[0,0,0],rival:1};
   if(S.rank===10&&S.inRank){
    S.gov.last="기존 저장 이전 · 취임 이후 경력은 유지하고 새 3년 임기를 시작한다.";
    S.inRank=0;
@@ -217,6 +242,10 @@ const BoardGame=(()=>{
    }
    if(phase==="ceo"){
     ask(company+" 사장 선임","성과를 내면 후보 본인의 평판도 오른다. 유능한 사장이 다음 선거에서 경쟁자가 될 수 있다.");
+    if(g.memory){
+     const m=g.memory;
+     body="<p>"+esc(m.name+" · "+m.job+" 출신 “"+m.line+"” "+(m.autonomy?"전권을 주지 않으면 실행력 −2":"기존 신뢰 +2로 시작"))+"</p>";
+    }
     g.names.forEach((n,i)=>add(n+" · "+["생산","재무","영업"][i],["원가 절감과 재교육","현금 회수와 통합비 절감","고객 확보와 시장 개척"][i]+" · 실적 "+g.xp[i]+" · 신뢰 "+g.loyal[i],()=>{
      g.lead=i;g.ceos??={};
      for(const key in g.ceos)if(g.ceos[key]===i)delete g.ceos[key];
@@ -261,12 +290,13 @@ const BoardGame=(()=>{
    }
    if(phase==="shockGroup"){
     ask("사장단 청문 · "+company,(g.market?sectors[g.firm][6]:sectors[g.firm][5])+". "+person+" 사장이 집행 권한 확대를 요청한다. 임무는 "+targets[g.target]+"이다.");
+    if(g.memory?.autonomy&&g.lead===g.memory.field)body="<p>선임 조건 · 전권을 주지 않으면 실행력 −2</p>";
     ["현 사장에게 전권 위임","본사가 직접 개입","사업 축소 및 현금 회수"].forEach((l,i)=>add(l,["사장 신뢰 +2 · 독자 실적 확대","집행 위험 감소 · 사장과 갈등","추가 지출 중단 · 성장 기회 축소"][i],()=>{
      g.control=i;g.loyal[g.lead]+=[2,-1,-2][i];move("settle",6);return l+" · 다음 반기에 성과를 검증한다."}));
    }
    if(phase==="settle"){
     const fit=g.lead===g.target,need=(g.target===2&&!g.market?4:3)+(repeatedGoal(g.target)?3:0);
-    const skill=(fit?2:0)+(g.loyal[g.lead]>=2?1:0)+(g.market?1:0)+(g.control===0?1:g.control===1?2:g.target===1?2:0)+(g.policy===[3,1,0][g.target]?1:0);
+    const skill=(g.memory?.autonomy&&g.lead===g.memory.field&&g.control!==0?-2:0)+(fit?2:0)+(g.loyal[g.lead]>=2?1:0)+(g.market?1:0)+(g.control===0?1:g.control===1?2:g.target===1?2:0)+(g.policy===[3,1,0][g.target]?1:0);
     const ok=skill>=need;
     const actual=[Math.max(0,12+3*(skill-need))+"% 절감",Math.max(0,20+4*(skill-need))+"억 회수",Math.max(0,3+skill-need)+"곳 확보"][g.target];
     const proceeds=returns(g.market,g.policy)[g.deal]-overlap(g.deal);
